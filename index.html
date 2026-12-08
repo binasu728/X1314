@@ -1,0 +1,2556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#3b1d6e" />
+  <title>K线幸运屋</title>
+  <style>
+    :root {
+      --yang: #26a69a;
+      --yin: #ef5350;
+      --gold: #ffd24a;
+      --ink: #2a123f;
+      --muted: #7a648c;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: system-ui, -apple-system, "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Hiragino Sans TC", "Noto Sans SC", "Noto Sans TC", "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
+      color: var(--ink);
+    }
+    html, body { overflow: hidden; }
+    body {
+      display: flex; justify-content: center;
+      background:
+        radial-gradient(ellipse at 10% -10%, #ff8fb3 0%, transparent 52%),
+        radial-gradient(ellipse at 100% 0%, #7a5cff 0%, transparent 48%),
+        radial-gradient(ellipse at 50% 110%, #ffc857 0%, transparent 55%),
+        #2c1458;
+      min-height: 100%;
+      min-height: 100dvh;
+    }
+    button { font-family: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    .app {
+      width: 100%; max-width: 430px;
+      height: 100%; height: 100dvh; max-height: 100dvh;
+      position: relative;
+      padding: calc(10px + var(--safe-top)) 14px calc(14px + var(--safe-bot));
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .screen { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; }
+    #startScreen { overflow-y: auto; }
+    .hidden { display: none !important; }
+
+    /* ===== Start ===== */
+    .start-hero { text-align: center; padding: 8px 6px 0; }
+    .logo-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 6px; }
+    .mini-candle { width: 12px; border-radius: 2px; display: inline-block; position: relative; animation: pop 1.4s ease-in-out infinite; }
+    .mini-candle::before, .mini-candle::after {
+      content: ""; position: absolute; left: 50%; width: 2px; background: #5a3a20; transform: translateX(-50%);
+    }
+    .mini-candle::before { top: -8px; height: 8px; }
+    .mini-candle::after { bottom: -7px; height: 7px; }
+    .mini-candle.g { height: 28px; background: var(--yang); animation-delay: 0s; }
+    .mini-candle.r { height: 20px; background: var(--yin); animation-delay: .15s; margin-top: 8px; }
+    .mini-candle.g2 { height: 34px; background: var(--yang); animation-delay: .3s; }
+    .mini-candle.r2 { height: 16px; background: var(--yin); animation-delay: .45s; margin-top: 12px; }
+    @keyframes pop {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .start-hero h1 {
+      margin: 6px 0 0; font-size: 1.85rem; letter-spacing: .12em;
+      color: #fff; text-shadow: 0 3px 0 #5b1f8a, 0 8px 18px rgba(0,0,0,.25);
+    }
+    .start-hero p { margin: 6px 0 0; color: #fde6ff; font-size: .92rem; letter-spacing: .08em; }
+    .gift-deco {
+      width: 88px; height: 88px; margin: 8px auto 0; position: relative;
+      animation: sway 2.4s ease-in-out infinite;
+    }
+    @keyframes sway {
+      0%,100% { transform: rotate(-6deg); }
+      50% { transform: rotate(6deg); }
+    }
+    .pick-label { text-align: center; color: #fff; font-weight: 700; font-size: 1.05rem; margin-top: 4px; }
+    .gender-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .gender-card {
+      background: rgba(255,255,255,.95);
+      border: 3px solid transparent;
+      border-radius: 22px;
+      padding: 14px 8px 12px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(40,10,60,.22);
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+    }
+    .gender-card:active { transform: scale(.97); }
+    .gender-card.selected {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(255,210,74,.35), 0 10px 24px rgba(40,10,60,.22);
+      transform: translateY(-3px);
+    }
+    .gender-card .label { font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
+    .gender-card .hint { font-size: .72rem; color: var(--muted); }
+    .start-btn {
+      width: 100%; border: 0; border-radius: 18px; padding: 16px;
+      font-size: 1.2rem; font-weight: 800; color: #3a2200;
+      background: linear-gradient(#ffe37a, #ffc43d);
+      box-shadow: 0 5px 0 #d49a12, 0 10px 20px rgba(0,0,0,.18);
+      cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+      pointer-events: auto;
+    }
+    .start-btn.need-pick { filter: none; opacity: 1; }
+    .start-btn:not(.need-pick) { animation: startPulse 1.6s ease-in-out infinite; }
+    @keyframes startPulse {
+      0%,100% { box-shadow: 0 5px 0 #d49a12, 0 10px 20px rgba(0,0,0,.18); }
+      50% { box-shadow: 0 7px 0 #d49a12, 0 14px 24px rgba(255,210,74,.45); }
+    }
+    .start-hint { text-align: center; color: #ffe9a8; font-size: .86rem; font-weight: 700; margin: 0; }
+    .start-hint.hidden { display: none !important; }
+    .open-tip { text-align: center; color: #fff4c8; font-size: .78rem; font-weight: 700; margin: 0; line-height: 1.45; }
+    .gender-row.shake { animation: genderShake .45s ease; }
+    @keyframes genderShake {
+      0%,100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    @keyframes pulse {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    .disclaimer {
+      text-align: center; font-size: .68rem; line-height: 1.45;
+      color: rgba(255,255,255,.7); margin-top: auto; padding: 4px 8px 0;
+    }
+    .disclaimer.dark { color: var(--muted); }
+
+    /* ===== Game header ===== */
+    .topbar {
+      background: rgba(255,255,255,.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 20px; padding: 10px 12px;
+      color: #fff;
+    }
+    .who { display: flex; align-items: center; gap: 10px; }
+    .avatar-wrap {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: #fff; flex-shrink: 0; overflow: hidden;
+      box-shadow: 0 0 0 3px var(--gold);
+    }
+    .avatar-wrap svg { width: 100%; height: 100%; display: block; }
+    .who-meta { flex: 1; min-width: 0; }
+    .who-meta .name { font-weight: 800; font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .who-meta .tag { font-size: .7rem; color: #ffe9a8; }
+    .streak-pill {
+      background: rgba(0,0,0,.22); border-radius: 999px;
+      padding: 6px 10px; text-align: center; min-width: 64px;
+    }
+    .streak-pill b { display: block; font-size: 1.15rem; color: var(--gold); line-height: 1.1; }
+    .streak-pill span { font-size: .65rem; opacity: .85; }
+    .stats {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 8px;
+    }
+    .stat {
+      background: rgba(0,0,0,.18); border-radius: 12px; padding: 6px 4px; text-align: center;
+    }
+    .stat b { display: block; font-size: 1.12rem; color: var(--gold); }
+    .stat span { font-size: .68rem; opacity: .85; }
+
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(0,0,0,.18); padding: 4px; border-radius: 16px;
+    }
+    .tabs button {
+      border: 0; background: transparent; color: #f3e9ff;
+      border-radius: 12px; padding: 9px 8px; font-weight: 700; font-size: .95rem;
+    }
+    .tabs button.on {
+      background: #fff; color: var(--ink);
+      box-shadow: 0 3px 10px rgba(0,0,0,.15);
+    }
+
+    .view { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .panel {
+      background: #fffaf3;
+      border-radius: 20px;
+      box-shadow: 0 8px 22px rgba(40,10,60,.18);
+    }
+
+    /* ===== Chart ===== */
+    .chart-wrap {
+      flex: 1; min-height: 168px; padding: 10px 8px 8px;
+      position: relative; display: flex; flex-direction: column;
+    }
+    .chart-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 6px 6px; font-size: .75rem; color: var(--muted); font-weight: 600;
+    }
+    .chart-inner {
+      flex: 1; min-height: 150px; background: #1b2438; border-radius: 14px; overflow: hidden; position: relative;
+    }
+    .chart-inner canvas { width: 100%; height: 100%; display: block; }
+    .next-tag {
+      position: absolute; top: 6px;
+      background: var(--gold); color: #3a2200; font-size: .62rem; font-weight: 800;
+      padding: 3px 6px; border-radius: 8px; display: none;
+      white-space: nowrap; pointer-events: none; z-index: 2;
+    }
+    .next-tag.show { display: block; }
+    .next-tag.pending { background: rgba(255,255,255,.16); color: #ffe9a8; }
+
+    #chart { cursor: pointer; touch-action: manipulation; }
+
+    .ohlc-bar {
+      margin-top: 8px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 7px 8px 6px;
+      color: var(--ink);
+    }
+    .ohlc-top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 4px;
+    }
+    .ohlc-label { font-size: .72rem; font-weight: 800; }
+    .ohlc-dir {
+      border-radius: 999px; padding: 1px 8px;
+      font-size: .68rem; font-weight: 800; color: #fff;
+      background: #9a8aa8;
+    }
+    .ohlc-bar.up .ohlc-dir { background: var(--yang); }
+    .ohlc-bar.down .ohlc-dir { background: var(--yin); }
+    .ohlc-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      text-align: center;
+    }
+    .ohlc-grid span {
+      display: block; font-size: .62rem; color: var(--muted); font-weight: 700;
+    }
+    .ohlc-grid b {
+      display: block; font-size: .9rem; font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+    .ohlc-bar.up #ohlcC { color: var(--yang); }
+    .ohlc-bar.down #ohlcC { color: var(--yin); }
+    .ohlc-hint {
+      font-size: .62rem; color: var(--muted);
+      margin: 4px 0 0; text-align: center;
+    }
+
+    .feedback {
+      min-height: 42px; text-align: center; font-size: .95rem; font-weight: 700;
+      border-radius: 14px; padding: 8px 10px;
+      background: #fffaf3; color: var(--ink);
+      box-shadow: 0 6px 16px rgba(40,10,60,.12);
+    }
+    .feedback.ok { background: #e8f8f4; color: #0d7a6f; }
+    .feedback.bad { background: #fdecec; color: #c62828; }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions button {
+      border: 0; border-radius: 18px; padding: 16px 8px;
+      font-size: 1.45rem; font-weight: 900; color: #fff;
+    }
+    .btn-up { background: linear-gradient(#3dcec0, #1e8f85); box-shadow: 0 5px 0 #14665e; }
+    .btn-down { background: linear-gradient(#ff7270, #e04542); box-shadow: 0 5px 0 #a82828; }
+    .actions button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 currentColor; }
+    .actions button:disabled { opacity: .4; box-shadow: none; }
+
+    .box-btn {
+      width: 100%; border: 0; border-radius: 16px; padding: 13px;
+      font-size: 1.02rem; font-weight: 800; color: #3a2200;
+      background: linear-gradient(#ffd56a, #ff9f43);
+      box-shadow: 0 4px 0 #d56b12;
+    }
+    .box-btn:disabled { filter: grayscale(.4); opacity: .5; box-shadow: none; }
+    .box-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #d56b12; }
+
+    /* ===== Room ===== */
+    .room-stage {
+      height: 230px; min-height: 230px; flex-shrink: 0;
+      perspective: 640px; border-radius: 20px; overflow: hidden;
+      background: #c9e7ff;
+      box-shadow: 0 8px 22px rgba(40,10,60,.18);
+      position: relative; z-index: 4;
+    }
+    .room {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d;
+    }
+    .wall {
+      position: absolute; left: 0; right: 0; top: 0; height: 68%;
+      background: linear-gradient(#ffe7c8, #ffd2a8);
+      border-bottom: 4px solid #e8b07a;
+    }
+    .window {
+      position: absolute; top: 18px; right: 22px; width: 70px; height: 70px;
+      background: linear-gradient(#9ad0ff, #e8f6ff);
+      border: 5px solid #f4ebe0; border-radius: 8px;
+      box-shadow: inset 0 0 0 3px #d2b48c;
+    }
+    .window::before {
+      content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #d2b48c;
+    }
+    .window::after {
+      content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 3px; background: #d2b48c;
+    }
+    .sun {
+      position: absolute; top: 8px; left: 8px; width: 16px; height: 16px;
+      background: #ffe566; border-radius: 50%; box-shadow: 0 0 10px #ffd000;
+    }
+    .plant {
+      position: absolute; left: 14px; bottom: 34%; width: 28px; height: 54px;
+    }
+    .floor {
+      position: absolute; left: -5%; right: -5%; bottom: -8%; height: 46%;
+      background:
+        repeating-linear-gradient(90deg, #e0b07a 0 18px, #d49b62 18px 20px);
+      transform: rotateX(62deg);
+      transform-origin: top;
+      box-shadow: 0 -8px 16px rgba(80,40,0,.15);
+    }
+    .rug {
+      position: absolute; left: 18%; right: 18%; bottom: 10%; height: 22px;
+      background: #ff7b89; border-radius: 50%; opacity: .85;
+    }
+    .char {
+      position: absolute; left: 18%; bottom: 18%; width: 54px; height: 110px;
+      z-index: 3; transform-origin: 50% 100%;
+      transition: left .7s cubic-bezier(.4,1.3,.5,1), bottom .7s cubic-bezier(.4,1.3,.5,1), transform .7s cubic-bezier(.4,1.3,.5,1);
+    }
+    .char.idle { animation: bob 2s ease-in-out infinite; }
+    .char.sitting { left: 58%; bottom: 26%; transform: scale(.72); animation: none; }
+    @keyframes bob {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .char-head {
+      position: absolute; left: 7px; top: 0; width: 40px; height: 40px;
+      background: #ffd3b0; border-radius: 50%; border: 2px solid #c98a62; z-index: 2;
+    }
+    .eye { position: absolute; top: 16px; width: 6px; height: 7px; background: #2b1a12; border-radius: 50%; }
+    .eye.l { left: 9px; }
+    .eye.r { right: 9px; }
+    .blush { position: absolute; top: 22px; width: 7px; height: 4px; background: #ff9aa8; border-radius: 50%; opacity: .8; }
+    .blush.l { left: 4px; }
+    .blush.r { right: 4px; }
+    .mouth { position: absolute; left: 15px; top: 25px; width: 10px; height: 5px; border-bottom: 2px solid #c45a5a; border-radius: 0 0 8px 8px; }
+    .torso {
+      position: absolute; left: 10px; top: 38px; width: 34px; height: 36px;
+      background: #3b7cff; border: 2px solid #2458c4; border-radius: 10px 10px 6px 6px; z-index: 1;
+    }
+    .char.female .torso { background: #ff6f91; border-color: #d4456a; border-radius: 10px 10px 16px 16px; height: 38px; }
+    .arm {
+      position: absolute; top: 42px; width: 9px; height: 28px; background: #ffd3b0;
+      border: 2px solid #c98a62; border-radius: 6px; z-index: 0;
+    }
+    .arm.l { left: 2px; transform: rotate(8deg); }
+    .arm.r { right: 2px; transform: rotate(-8deg); }
+    .legs { position: absolute; left: 12px; top: 72px; width: 30px; height: 36px; z-index: 0; }
+    .leg {
+      position: absolute; top: 0; width: 11px; height: 34px;
+      background: #3d4a6b; border: 2px solid #2a334d; border-radius: 5px;
+    }
+    .char.female .leg { background: #ffb3c4; border-color: #e0899c; height: 22px; }
+    .leg.l { left: 0; }
+    .leg.r { right: 0; }
+    .shoe {
+      position: absolute; bottom: -6px; left: -2px; width: 14px; height: 7px;
+      background: #2b1a12; border-radius: 4px 6px 3px 3px;
+    }
+    .char.female .shoe { background: #c4456a; }
+    .char.sitting .legs { opacity: 0; }
+    .char.sitting .arm.r { transform: rotate(-50deg); }
+
+    .car-spot {
+      position: absolute; right: 4%; bottom: 14%; width: 42%; z-index: 2;
+      transition: transform .8s ease-in-out;
+    }
+    .car-spot.empty { opacity: .35; filter: grayscale(1); }
+    .car-spot.drive { animation: drive .85s ease-in-out; }
+    @keyframes drive {
+      0%,100% { transform: translateX(0); }
+      30% { transform: translateX(14px) rotate(2.5deg); }
+      60% { transform: translateX(-8px) rotate(-1.5deg); }
+    }
+    .car-spot svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .no-car-hint {
+      position: absolute; right: 8%; bottom: 22%; font-size: .72rem;
+      color: #6a4a2a; background: rgba(255,255,255,.8); padding: 4px 8px; border-radius: 8px;
+    }
+
+    .sit-btn, .out-btn {
+      width: 100%; border: 0; border-radius: 16px; padding: 12px;
+      font-size: 1rem; font-weight: 800; color: #fff;
+      background: linear-gradient(#7a5cff, #5b3ad6);
+      box-shadow: 0 4px 0 #3c2498;
+    }
+    .sit-btn:disabled, .out-btn:disabled { filter: grayscale(.4); opacity: .5; box-shadow: none; }
+
+    .col-title { font-weight: 800; font-size: .9rem; margin: 0 2px 8px; color: var(--ink); }
+    .collection { padding: 12px; }
+    .slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .slot {
+      background: #f3ebe1; border-radius: 12px; padding: 6px 3px 4px; text-align: center;
+      min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 2px solid transparent;
+    }
+    .slot.on { background: #fff; border-color: var(--gold); box-shadow: 0 2px 8px rgba(200,140,0,.2); }
+    .slot svg { width: 100%; height: 36px; }
+    .slot .nm { font-size: .58rem; line-height: 1.2; font-weight: 700; color: var(--ink); margin-top: 2px; }
+    .slot.off .nm { color: #a09088; }
+    .slot.off svg { filter: grayscale(1); opacity: .4; }
+    .lock { font-size: .7rem; }
+
+    /* ===== Overlays ===== */
+    #fwOverlay {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      background: rgba(20,8,40,.45);
+    }
+    #fwOverlay.show { display: block; }
+    #fwOverlay canvas { width: 100%; height: 100%; display: block; }
+    .fw-banner {
+      position: absolute; left: 50%; top: 18%; transform: translateX(-50%);
+      background: #fff; color: #c41a6b; font-size: 1.4rem; font-weight: 900;
+      padding: 10px 22px; border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.25);
+      white-space: nowrap; pointer-events: none;
+      animation: popin .35s cubic-bezier(.2,1.4,.4,1);
+    }
+    @keyframes popin { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+
+    #lootOverlay, #toast {
+      position: fixed; z-index: 60;
+    }
+    #lootOverlay {
+      inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(20,8,40,.55); padding: 20px;
+    }
+    #lootOverlay.show { display: flex; }
+    .loot-card {
+      width: min(360px, 100%); background: #fffaf3; border-radius: 24px;
+      padding: 22px 18px 18px; text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,.3);
+      animation: popin2 .35s cubic-bezier(.2,1.4,.4,1);
+    }
+    @keyframes popin2 { from { transform: scale(.7); opacity: 0; } }
+    @keyframes shake {
+      0%,100% { transform: rotate(0) translateX(0); }
+      20% { transform: rotate(-12deg) translateX(-4px); }
+      40% { transform: rotate(12deg) translateX(4px); }
+      60% { transform: rotate(-8deg); }
+      80% { transform: rotate(8deg); }
+    }
+    .loot-art { width: 160px; height: 100px; margin: 6px auto; display: none; }
+    .loot-art svg { width: 100%; height: 100%; overflow: visible; }
+    .loot-title { font-size: 1.15rem; font-weight: 900; margin: 4px 0; }
+    .loot-sub { font-size: .85rem; color: var(--muted); margin-bottom: 12px; }
+    .loot-ok {
+      width: 100%; border: 0; border-radius: 14px; padding: 12px;
+      font-size: 1rem; font-weight: 800; background: var(--gold); color: #3a2200;
+    }
+    #boxStage { min-height: 110px; display: flex; align-items: center; justify-content: center; }
+
+    #toast {
+      left: 50%; top: calc(46px + var(--safe-top));
+      transform: translateX(-50%) translateY(-140%);
+      background: #fff; color: var(--ink); font-weight: 800;
+      padding: 10px 16px; border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.22);
+      transition: transform .35s cubic-bezier(.2,1.2,.3,1);
+      white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    .css-gift { width: 84px; height: 84px; position: relative; }
+    .css-gift .lid {
+      position: absolute; left: 4px; width: 76px; height: 22px; top: 10px;
+      background: #ff4d6d; border-radius: 6px; z-index: 2;
+      box-shadow: 0 2px 0 #c81e40;
+    }
+    .css-gift.open .lid { animation: lidfly .6s forwards; }
+    @keyframes lidfly {
+      to { transform: translateY(-40px) rotate(-25deg); opacity: 0; }
+    }
+    .css-gift .bow {
+      position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+      width: 22px; height: 18px; z-index: 3;
+    }
+    .css-gift .bow::before, .css-gift .bow::after {
+      content: ""; position: absolute; top: 2px; width: 16px; height: 16px;
+      background: #ffd24a; border-radius: 50%;
+    }
+    .css-gift .bow::before { left: -8px; }
+    .css-gift .bow::after { right: -8px; }
+    .css-gift .body {
+      position: absolute; left: 12px; right: 12px; bottom: 0; height: 54px;
+      background: #ff6b8a; border-radius: 0 0 8px 8px;
+    }
+    .css-gift .ribbon {
+      position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+      width: 12px; height: 54px; background: #ffd24a; z-index: 1;
+    }
+
+    .preview { height: 112px; display: flex; align-items: flex-end; justify-content: center; }
+    .preview .char { position: relative; left: auto; bottom: auto; }
+    button { touch-action: manipulation; user-select: none; }
+    #gameScreen { overflow: hidden; }
+    #playView { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #roomView { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .css-gift.shake { animation: shake .7s ease-in-out; }
+    .loot-art.show { display: block; }
+
+    /* ===== Language switch ===== */
+    .lang-switch { display: flex; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+    .lang-btn {
+      border: 0; border-radius: 999px; padding: 5px 10px;
+      font-size: .75rem; font-weight: 800;
+      background: rgba(255,255,255,.22); color: #fff;
+    }
+    .lang-btn.on { background: var(--gold); color: #3a2200; }
+    .topbar .lang-switch { margin-top: 8px; justify-content: flex-end; }
+    .topbar .lang-btn { background: rgba(0,0,0,.22); }
+    .topbar .lang-btn.on { background: var(--gold); color: #3a2200; }
+
+    /* ===== Growth meter ===== */
+    .grow-row { margin-top: 5px; }
+    .grow-bar {
+      height: 6px; border-radius: 99px; background: rgba(0,0,0,.25); overflow: hidden;
+    }
+    .grow-fill {
+      height: 100%; width: 0; border-radius: 99px;
+      background: linear-gradient(90deg, #ffe37a, #ff9f43);
+      transition: width .45s ease;
+    }
+
+    /* ===== Character stages & parts ===== */
+    .hair-layer { display: none; position: absolute; z-index: 3; pointer-events: none; }
+    .char.hair-fluff .hair-layer.hair-fluff { display: block; }
+    .char.hair-short .hair-layer.hair-short { display: block; }
+    .char.hair-long .hair-layer.hair-long { display: block; }
+    .char.hair-twin .hair-layer.hair-twin { display: block; }
+    .char.hair-monk .hair-layer.hair-monk { display: block; }
+
+    .hair-layer.hair-fluff {
+      left: 16px; top: -2px; width: 22px; height: 12px;
+      background: #c48a4a; border-radius: 12px 12px 4px 4px;
+      box-shadow: 10px 2px 0 -2px #c48a4a, -6px 3px 0 -3px #c48a4a;
+    }
+    .char.female .hair-layer.hair-fluff { background: #8a3a18; box-shadow: 10px 2px 0 -2px #8a3a18, -6px 3px 0 -3px #8a3a18; }
+    .hair-layer.hair-short {
+      left: 5px; top: -4px; width: 44px; height: 18px;
+      background: #3b2a1a; border-radius: 18px 18px 8px 8px;
+    }
+    .hair-layer.hair-long {
+      left: 4px; top: -6px; width: 46px; height: 22px;
+      background: #5a2e12; border-radius: 20px 20px 6px 6px;
+    }
+    .hair-layer.hair-long .tail {
+      position: absolute; right: -6px; top: 12px; width: 14px; height: 36px;
+      background: #5a2e12; border-radius: 8px;
+    }
+    .hair-layer.hair-twin {
+      left: 4px; top: -6px; width: 46px; height: 18px;
+      background: #5a2e12; border-radius: 16px 16px 6px 6px;
+    }
+    .hair-layer.hair-twin .pigtail {
+      position: absolute; top: 10px; width: 12px; height: 28px;
+      background: #5a2e12; border-radius: 8px;
+    }
+    .hair-layer.hair-twin .pigtail.l { left: -6px; transform: rotate(12deg); }
+    .hair-layer.hair-twin .pigtail.r { right: -6px; transform: rotate(-12deg); }
+    .hair-layer.hair-monk { left: 0; top: 0; width: 54px; height: 24px; }
+    .hair-layer.hair-monk .shine {
+      position: absolute; left: 22px; top: 4px; width: 10px; height: 6px;
+      background: rgba(255,255,255,.65); border-radius: 50%; transform: rotate(-20deg);
+    }
+
+    .brow {
+      display: none; position: absolute; top: 11px; width: 8px; height: 2px;
+      background: #2b1a12; border-radius: 2px;
+    }
+    .brow.l { left: 8px; transform: rotate(-10deg); }
+    .brow.r { right: 8px; transform: rotate(10deg); }
+    .char.brows-soft .brow { display: block; height: 2px; }
+    .char.brows-thick .brow { display: block; height: 3.2px; width: 9px; background: #1a1008; }
+    .char.brows-none .brow { display: none; }
+
+    .char.eyes-sparkle .eye { width: 7px; height: 8px; background: #1a0c08; }
+    .char.eyes-sparkle .eye::after {
+      content: ""; position: absolute; top: 1px; right: 1px;
+      width: 2.5px; height: 2.5px; background: #fff; border-radius: 50%;
+    }
+    .char.eyes-sleepy .eye { height: 2.6px; border-radius: 2px; top: 18px; background: #2b1a12; }
+
+    .char.mouth-smile .mouth { width: 13px; height: 7px; left: 13px; border-bottom-width: 2.5px; }
+    .char.mouth-surprise .mouth {
+      width: 7px; height: 7px; left: 16px; top: 24px;
+      border: 2px solid #c45a5a; border-radius: 50%;
+      background: #7a2030; box-sizing: border-box;
+    }
+
+    .sock { display: none; position: absolute; bottom: 1px; left: 0; width: 11px; height: 8px; border-radius: 2px; }
+    .char.shoes-booties .shoe { border-radius: 6px 7px 4px 4px; height: 8px; }
+    .char.shoes-sneakers .shoe { background: #f7f7f7; box-shadow: inset 0 -2px 0 #3b7cff; border-radius: 3px 8px 3px 3px; }
+    .char.female.shoes-sneakers .shoe { box-shadow: inset 0 -2px 0 #ff6f91; }
+    .char.shoes-socks .sock {
+      display: block;
+      background: repeating-linear-gradient(#fff 0 2px, #ff6b8a 2px 4px);
+    }
+    .char.shoes-socks .shoe { background: #f4efe6; }
+
+    /* Growth body proportions */
+    .char { transition: left .7s cubic-bezier(.4,1.3,.5,1), bottom .7s cubic-bezier(.4,1.3,.5,1), transform .7s cubic-bezier(.4,1.3,.5,1), height .5s ease, width .5s ease; }
+    .char.stage-baby { height: 86px; width: 52px; }
+    .char.stage-baby .char-head { width: 42px; height: 42px; left: 5px; }
+    .char.stage-baby .torso { height: 22px; top: 40px; border-radius: 14px 14px 10px 10px; }
+    .char.stage-baby .arm { height: 16px; top: 42px; }
+    .char.stage-baby .legs { top: 60px; height: 22px; }
+    .char.stage-baby .leg { height: 16px; }
+
+    .char.stage-toddler { height: 96px; }
+    .char.stage-toddler .char-head { width: 40px; height: 40px; }
+    .char.stage-toddler .torso { height: 28px; }
+    .char.stage-toddler .legs { top: 66px; }
+    .char.stage-toddler .leg { height: 22px; }
+
+    .char.stage-child { height: 104px; }
+    .char.stage-child .torso { height: 32px; }
+    .char.stage-child .legs { top: 70px; }
+    .char.stage-child .leg { height: 28px; }
+
+    .char.stage-teen { height: 112px; }
+    .char.stage-teen .char-head { width: 38px; height: 38px; left: 8px; }
+    .char.stage-teen .torso { height: 36px; }
+    .char.stage-teen .legs { top: 74px; }
+    .char.stage-teen .leg { height: 32px; }
+
+    .char.stage-adult { height: 118px; }
+    .char.stage-adult .char-head { width: 38px; height: 38px; left: 8px; }
+    .char.stage-adult .torso { height: 38px; }
+    .char.stage-adult .legs { top: 76px; }
+    .char.stage-adult .leg { height: 36px; }
+
+    .char.stage-monk { height: 122px; }
+    .char.stage-monk .char-head { width: 38px; height: 38px; left: 8px; }
+    .char.stage-monk .torso {
+      background: #e39b3a; border-color: #c47a18;
+      border-radius: 10px 10px 8px 8px; height: 40px;
+    }
+    .char.stage-monk.female .torso { background: #e39b3a; border-color: #c47a18; }
+    .char.stage-monk .leg { background: #d89030; border-color: #b36c14; height: 36px; }
+    .char.stage-monk.female .leg { background: #d89030; border-color: #b36c14; }
+    .char.stage-monk .legs { top: 78px; }
+
+    .char.just-grew { animation: growpop .7s ease; }
+    @keyframes growpop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    .avatar-wrap { display: flex; align-items: flex-end; justify-content: center; }
+    .avatar-wrap .char {
+      position: relative; left: auto; bottom: -18px;
+      transform: scale(.62); transform-origin: 50% 100%;
+      animation: none;
+    }
+
+    /* ===== Appearance picker ===== */
+    .look-hint { font-size: .75rem; color: var(--muted); margin: 0 2px 8px; line-height: 1.4; }
+    .look-cat { margin-bottom: 8px; }
+    .look-cat-name { font-size: .78rem; font-weight: 800; margin: 0 2px 4px; }
+    .look-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .look-item {
+      background: #f3ebe1; border-radius: 12px; padding: 6px 4px 5px;
+      text-align: center; border: 2px solid transparent; min-height: 58px;
+      font: inherit; color: inherit;
+    }
+    .look-item .nm { font-size: .62rem; font-weight: 700; line-height: 1.2; }
+    .look-item .req { font-size: .55rem; color: #a09088; margin-top: 2px; line-height: 1.2; }
+    .look-item.on { background: #fff; border-color: var(--gold); box-shadow: 0 2px 8px rgba(200,140,0,.2); }
+    .look-item.previewing { background: #fff; border-color: #7a5cff; box-shadow: 0 0 0 3px rgba(122,92,255,.25); }
+    .look-item.locked { opacity: .62; }
+    .look-item:disabled { cursor: default; }
+    .look-preview-bar {
+      display: none; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: #fff4c8; border-radius: 14px; padding: 10px;
+      border: 2px solid #ffd24a;
+    }
+    .look-preview-bar.show { display: flex; position: sticky; bottom: 0; z-index: 5; }
+    .look-preview-bar .txt { flex: 1 1 120px; font-size: .82rem; font-weight: 700; }
+    .preview-live { width: 64px; height: 78px; flex: 0 0 64px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+    .preview-live .char { position: relative; left: auto; bottom: auto; transform: scale(.7); transform-origin: 50% 100%; animation: none; }
+    .look-preview-bar button {
+      flex: 1; border: 0; border-radius: 12px; padding: 10px 8px; font-weight: 800;
+    }
+    #lookCancel { background: #ece4da; color: var(--ink); }
+    #lookConfirm { background: var(--gold); color: #3a2200; }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="startScreen" class="screen">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn on" data-lang="zh-CN">简</button>
+        <button type="button" class="lang-btn" data-lang="zh-TW">繁</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <div class="start-hero">
+        <div class="logo-row" aria-hidden="true">
+          <span class="mini-candle g"></span>
+          <span class="mini-candle r"></span>
+          <span class="mini-candle g2"></span>
+          <span class="mini-candle r2"></span>
+        </div>
+        <h1 data-i18n="title">K线幸运屋</h1>
+        <p data-i18n="tagline">看走势 · 开盲盒 · 陪宝宝长大</p>
+        <div class="gift-deco" aria-hidden="true">
+          <div class="css-gift">
+            <div class="bow"></div>
+            <div class="lid"></div>
+            <div class="ribbon"></div>
+            <div class="body"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pick-label" data-i18n="pickRole">请选择角色</div>
+      <div class="gender-row">
+        <button type="button" class="gender-card" id="pickM" data-g="m">
+          <div class="preview"><div class="char male stage-baby hair-fluff brows-none eyes-round mouth-tiny shoes-booties">
+
+              <div class="hair-layer hair-fluff"></div>
+              <div class="hair-layer hair-short"></div>
+              <div class="hair-layer hair-long"><div class="tail"></div></div>
+              <div class="hair-layer hair-twin"><div class="pigtail l"></div><div class="pigtail r"></div></div>
+              <div class="hair-layer hair-monk"><div class="shine"></div></div>
+              <div class="char-head">
+                <div class="brow l"></div>
+                <div class="brow r"></div>
+                <div class="eye l"></div>
+                <div class="eye r"></div>
+                <div class="blush l"></div>
+                <div class="blush r"></div>
+                <div class="mouth"></div>
+              </div>
+              <div class="arm l"></div><div class="arm r"></div>
+              <div class="torso"></div>
+              <div class="legs">
+                <div class="leg l"><div class="sock"></div><div class="shoe"></div></div>
+                <div class="leg r"><div class="sock"></div><div class="shoe"></div></div>
+              </div>
+            </div></div>
+          <div class="label" data-i18n="male">男</div>
+          <div class="hint" data-i18n="maleHint">蓝衣宝宝</div>
+        </button>
+        <button type="button" class="gender-card" id="pickF" data-g="f">
+          <div class="preview"><div class="char female stage-baby hair-fluff brows-none eyes-round mouth-tiny shoes-booties">
+
+              <div class="hair-layer hair-fluff"></div>
+              <div class="hair-layer hair-short"></div>
+              <div class="hair-layer hair-long"><div class="tail"></div></div>
+              <div class="hair-layer hair-twin"><div class="pigtail l"></div><div class="pigtail r"></div></div>
+              <div class="hair-layer hair-monk"><div class="shine"></div></div>
+              <div class="char-head">
+                <div class="brow l"></div>
+                <div class="brow r"></div>
+                <div class="eye l"></div>
+                <div class="eye r"></div>
+                <div class="blush l"></div>
+                <div class="blush r"></div>
+                <div class="mouth"></div>
+              </div>
+              <div class="arm l"></div><div class="arm r"></div>
+              <div class="torso"></div>
+              <div class="legs">
+                <div class="leg l"><div class="sock"></div><div class="shoe"></div></div>
+                <div class="leg r"><div class="sock"></div><div class="shoe"></div></div>
+              </div>
+            </div></div>
+          <div class="label" data-i18n="female">女</div>
+          <div class="hint" data-i18n="femaleHint">粉衣宝宝</div>
+        </button>
+      </div>
+      <button type="button" class="start-btn need-pick" id="startBtn" data-i18n="start">开始冒险</button>
+      <p class="start-hint" id="startHint" data-i18n="startHint">请先点选「男」或「女」，再按开始</p>
+      <p class="open-tip" id="openTip" data-i18n="openTip">请用 Safari 或 Chrome 打开本文件再玩，不要停在聊天预览里。先点选「男」或「女」，再按「开始冒险」。</p>
+      <noscript><p class="open-tip">此游戏需要在浏览器中打开（请勿使用预览）。Please open this file in Safari or Chrome, not a chat preview.</p></noscript>
+      <p class="disclaimer" data-i18n="disclaimer">仅供娱乐读图练习，不构成投资建议。图标为风格化示意，并非官方产品图或商标。</p>
+    </section>
+
+    <section id="gameScreen" class="screen hidden">
+      <div class="topbar">
+        <div class="who">
+          <div class="avatar-wrap" id="avatarWrap">
+            <div class="char male stage-baby hair-fluff brows-none eyes-round mouth-tiny shoes-booties" id="avatarChar">
+
+              <div class="hair-layer hair-fluff"></div>
+              <div class="hair-layer hair-short"></div>
+              <div class="hair-layer hair-long"><div class="tail"></div></div>
+              <div class="hair-layer hair-twin"><div class="pigtail l"></div><div class="pigtail r"></div></div>
+              <div class="hair-layer hair-monk"><div class="shine"></div></div>
+              <div class="char-head">
+                <div class="brow l"></div>
+                <div class="brow r"></div>
+                <div class="eye l"></div>
+                <div class="eye r"></div>
+                <div class="blush l"></div>
+                <div class="blush r"></div>
+                <div class="mouth"></div>
+              </div>
+              <div class="arm l"></div><div class="arm r"></div>
+              <div class="torso"></div>
+              <div class="legs">
+                <div class="leg l"><div class="sock"></div><div class="shoe"></div></div>
+                <div class="leg r"><div class="sock"></div><div class="shoe"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="who-meta">
+            <div class="name" id="avatarName">宝宝</div>
+            <div class="tag" id="growTag">再玩 3 轮到「幼童」</div>
+            <div class="grow-row"><div class="grow-bar"><div class="grow-fill" id="growFill"></div></div></div>
+          </div>
+          <div class="streak-pill">
+            <b id="streakVal">0</b>
+            <span data-i18n="streak">连对</span>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="scoreVal">0</b><span data-i18n="score">得分</span></div>
+          <div class="stat"><b id="coinVal">0</b><span data-i18n="coins">积分</span></div>
+          <div class="stat"><b id="bestVal">0</b><span data-i18n="bestStreak">最佳连对</span></div>
+        </div>
+        <div class="lang-switch compact" role="group" aria-label="Language">
+        <button type="button" class="lang-btn on" data-lang="zh-CN">简</button>
+        <button type="button" class="lang-btn" data-lang="zh-TW">繁</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="on" id="tabPlay" data-i18n="tabPlay">猜K线</button>
+        <button type="button" id="tabRoom" data-i18n="tabRoom">我的空间</button>
+      </div>
+
+      <div id="playView" class="view">
+        <div class="panel chart-wrap">
+          <div class="chart-head">
+            <span data-i18n="chartHead">看清趋势，猜下一根</span>
+            <span id="candleCount">—</span>
+          </div>
+          <div class="chart-inner">
+            <canvas id="chart"></canvas>
+            <div class="next-tag" id="nextTag">下一根</div>
+          </div>
+          <div class="ohlc-bar" id="ohlcBar">
+            <div class="ohlc-top">
+              <div class="ohlc-label" id="ohlcLabel">最新一根</div>
+              <div class="ohlc-dir" id="ohlcDir">—</div>
+            </div>
+            <div class="ohlc-grid">
+              <div><span data-i18n="ohlcOpen">开</span><b id="ohlcO">—</b></div>
+              <div><span data-i18n="ohlcHigh">高</span><b id="ohlcH">—</b></div>
+              <div><span data-i18n="ohlcLow">低</span><b id="ohlcL">—</b></div>
+              <div><span data-i18n="ohlcClose">收</span><b id="ohlcC">—</b></div>
+            </div>
+            <p class="ohlc-hint" data-i18n="ohlcHint">点图上的K线，可查看该根开高低收</p>
+          </div>
+        </div>
+        <div class="feedback" id="feedback">看已出现的K线，选「升」或「跌」，猜下一根方向</div>
+        <div class="actions">
+          <button type="button" class="btn-up" id="upBtn" data-i18n="up">升</button>
+          <button type="button" class="btn-down" id="downBtn" data-i18n="down">跌</button>
+        </div>
+        <button type="button" class="box-btn" id="boxBtn" disabled>开盲盒 · 5 积分</button>
+        <p class="disclaimer" data-i18n="disclaimer">仅供娱乐读图练习，不构成投资建议。图标为风格化示意，并非官方产品图或商标。</p>
+      </div>
+
+      <div id="roomView" class="view hidden">
+        <div class="room-stage" id="roomStage">
+          <div class="room">
+            <div class="wall">
+              <div class="window"><div class="sun"></div></div>
+              <svg class="plant" viewBox="0 0 28 54" aria-hidden="true">
+                <rect x="11" y="38" width="8" height="16" rx="2" fill="#c45c3a"/>
+                <ellipse cx="14" cy="28" rx="6" ry="12" fill="#3aa35a"/>
+                <ellipse cx="7" cy="26" rx="6" ry="10" fill="#2e8a48" transform="rotate(-25 7 26)"/>
+                <ellipse cx="21" cy="26" rx="6" ry="10" fill="#4cbf6c" transform="rotate(25 21 26)"/>
+              </svg>
+            </div>
+            <div class="floor"></div>
+            <div class="rug"></div>
+            <div class="char idle male stage-baby hair-fluff brows-none eyes-round mouth-tiny shoes-booties" id="char">
+
+              <div class="hair-layer hair-fluff"></div>
+              <div class="hair-layer hair-short"></div>
+              <div class="hair-layer hair-long"><div class="tail"></div></div>
+              <div class="hair-layer hair-twin"><div class="pigtail l"></div><div class="pigtail r"></div></div>
+              <div class="hair-layer hair-monk"><div class="shine"></div></div>
+              <div class="char-head">
+                <div class="brow l"></div>
+                <div class="brow r"></div>
+                <div class="eye l"></div>
+                <div class="eye r"></div>
+                <div class="blush l"></div>
+                <div class="blush r"></div>
+                <div class="mouth"></div>
+              </div>
+              <div class="arm l"></div><div class="arm r"></div>
+              <div class="torso"></div>
+              <div class="legs">
+                <div class="leg l"><div class="sock"></div><div class="shoe"></div></div>
+                <div class="leg r"><div class="sock"></div><div class="shoe"></div></div>
+              </div>
+            </div>
+            <div class="car-spot empty" id="carSpot"></div>
+            <div class="no-car-hint" id="noCarHint" data-i18n="noCarHint">开盲盒可以抽到车哦</div>
+          </div>
+        </div>
+        <button type="button" class="sit-btn" id="sitBtn" disabled data-i18n="sit">坐进车里</button>
+        <div class="panel collection">
+          <div class="col-title" data-i18n="lookTitle">自选外观</div>
+          <p class="look-hint" data-i18n="lookHint">赢了任务才能挑选。先预览实际效果，再决定是否换上。</p>
+          <div id="lookCats"></div>
+          <div class="look-preview-bar" id="lookPreviewBar">
+            <div class="preview-live" aria-hidden="true"><div class="char stage-baby hair-fluff brows-none eyes-round mouth-tiny shoes-booties" id="previewChar">
+              <div class="hair-layer hair-fluff"></div>
+              <div class="hair-layer hair-short"></div>
+              <div class="hair-layer hair-long"><div class="tail"></div></div>
+              <div class="hair-layer hair-twin"><div class="pigtail l"></div><div class="pigtail r"></div></div>
+              <div class="hair-layer hair-monk"><div class="shine"></div></div>
+              <div class="char-head">
+                <div class="brow l"></div>
+                <div class="brow r"></div>
+                <div class="eye l"></div>
+                <div class="eye r"></div>
+                <div class="blush l"></div>
+                <div class="blush r"></div>
+                <div class="mouth"></div>
+              </div>
+              <div class="arm l"></div><div class="arm r"></div>
+              <div class="torso"></div>
+              <div class="legs">
+                <div class="leg l"><div class="sock"></div><div class="shoe"></div></div>
+                <div class="leg r"><div class="sock"></div><div class="shoe"></div></div>
+              </div>
+            </div></div>
+            <div class="txt" id="lookPreviewText"></div>
+            <button type="button" id="lookCancel" data-i18n="cancelLook">取消</button>
+            <button type="button" id="lookConfirm" data-i18n="confirmLook">确认换上</button>
+          </div>
+        </div>
+        <div class="panel collection">
+          <div class="col-title" data-i18n="myCars">我的车辆</div>
+          <div class="slots" id="carSlots"></div>
+        </div>
+        <div class="panel collection">
+          <div class="col-title" data-i18n="myBags">我的名牌袋</div>
+          <div class="slots" id="bagSlots"></div>
+        </div>
+        <p class="disclaimer dark" data-i18n="disclaimer">仅供娱乐读图练习，不构成投资建议。图标为风格化示意，并非官方产品图或商标。</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="fwOverlay">
+    <canvas id="fwCanvas"></canvas>
+    <div class="fw-banner" id="fwBanner">连对 3 题！</div>
+  </div>
+
+  <div id="lootOverlay">
+    <div class="loot-card">
+      <div id="boxStage"></div>
+      <div class="loot-art" id="lootArt"></div>
+      <div class="loot-title" id="lootTitle"></div>
+      <div class="loot-sub" id="lootSub"></div>
+      <button type="button" class="loot-ok" id="lootOk" data-i18n="lootOk">收下</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  function rand(min, max) { return min + Math.random() * (max - min); }
+  function rint(min, max) { return Math.floor(rand(min, max + 1)); }
+
+  var BOX_COST = 5;
+  var BONUS = 3;
+
+  var CARS = [
+    { name: "Tesla" },
+    { name: "法拉利" },
+    { name: "布加迪" },
+    { name: "林宝坚尼" },
+    { name: "平治" }
+  ];
+
+  var BAGS = [
+    { name: "古驰" },
+    { name: "LV" },
+    { name: "爱马仕" },
+    { name: "巴黎世家" },
+    { name: "Chanel" }
+  ];
+
+  var savedLang = "zh-CN";
+  try {
+    var stored = localStorage.getItem("kline-lang");
+    if (stored === "zh-CN" || stored === "zh-TW" || stored === "en") savedLang = stored;
+  } catch (e) {}
+
+  var state = {
+    lang: savedLang,
+    gender: null,
+    score: 0,
+    coins: 0,
+    streak: 0,
+    bestStreak: 0,
+    rounds: 0,
+    growth: 0,
+    parts: { hair: "fluff", brows: "none", eyes: "round", mouth: "tiny", shoes: "booties" },
+    unlocked: { fluff: true, none: true, round: true, tiny: true, booties: true },
+    preview: null,
+    carTier: 0,
+    bagTier: 0,
+    candles: [],
+    answer: null,
+    nextCandle: null,
+    selectedIndex: null,
+    chartLayout: null,
+    revealed: false,
+    busy: false,
+    sitting: false
+  };
+
+  var roundTimer = 0;
+  var toastTimer = 0;
+  var fwTimer = 0;
+  var fwRaf = 0;
+  var audioCtx = null;
+
+  function later(fn, ms) {
+    clearTimeout(roundTimer);
+    roundTimer = setTimeout(fn, ms);
+  }
+
+  /* ---------- Audio ---------- */
+  function getAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") {
+        var p = audioCtx.resume();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      }
+      return audioCtx;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function tone(ctx, freq, start, dur, type, vol) {
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    o.type = type || "triangle";
+    o.frequency.setValueAtTime(freq, start);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(start);
+    o.stop(start + dur + 0.02);
+  }
+
+  function playCelebrate() {
+    var ctx = getAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    var notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach(function (f, i) {
+      tone(ctx, f, t + i * 0.09, 0.38, "triangle", 0.14);
+    });
+    [0, 1, 2, 3].forEach(function (i) {
+      tone(ctx, 1560 + i * 180, t + 0.4 + i * 0.07, 0.12, "sine", 0.05);
+    });
+  }
+
+  function playPop() {
+    var ctx = getAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    tone(ctx, 880, t, 0.1, "square", 0.05);
+    tone(ctx, 1320, t + 0.08, 0.16, "sine", 0.06);
+  }
+
+  function playOk() {
+    var ctx = getAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    tone(ctx, 660, t, 0.1, "sine", 0.06);
+    tone(ctx, 880, t + 0.08, 0.14, "sine", 0.06);
+  }
+
+  function playBad() {
+    var ctx = getAudio();
+    if (!ctx) return;
+    var t = ctx.currentTime;
+    tone(ctx, 220, t, 0.16, "sawtooth", 0.04);
+    tone(ctx, 180, t + 0.1, 0.2, "sawtooth", 0.04);
+  }
+
+
+  /* ---------- SVG icons ---------- */
+  function wheels(cx1, cx2, cy, r) {
+    return (
+      '<ellipse cx="100" cy="' + (cy + r + 3) + '" rx="72" ry="6" fill="rgba(0,0,0,.2)"/>' +
+      '<circle cx="' + cx1 + '" cy="' + cy + '" r="' + r + '" fill="#1a1a1a"/>' +
+      '<circle cx="' + cx1 + '" cy="' + cy + '" r="' + (r * 0.42) + '" fill="#8a8a8a"/>' +
+      '<circle cx="' + cx2 + '" cy="' + cy + '" r="' + r + '" fill="#1a1a1a"/>' +
+      '<circle cx="' + cx2 + '" cy="' + cy + '" r="' + (r * 0.42) + '" fill="#8a8a8a"/>'
+    );
+  }
+
+  function wrapSvg(vb, inner) {
+    return '<svg viewBox="' + vb + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + inner + "</svg>";
+  }
+
+  function carSVG(tier) {
+    var inner = [
+      wheels(48, 150, 72, 13) +
+        '<path d="M30 68 C32 52 44 47 60 45 L80 28 H128 L148 45 C166 47 178 55 180 68 L176 78 H34 Z" fill="#f3f3f3" stroke="#c8c8c8" stroke-width="1.4"/>' +
+        '<path d="M82 30 L92 45 H128 L144 45 L126 30 Z" fill="#1c2a3a"/>' +
+        '<path d="M34 66 H174" stroke="#e31937" stroke-width="3"/>' +
+        '<rect x="62" y="52" width="9" height="5" rx="2" fill="#ddd"/>' +
+        '<path d="M168 60 h10" stroke="#ffe58a" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M32 60 h8" stroke="#ff6b6b" stroke-width="3" stroke-linecap="round"/>',
+
+      wheels(50, 148, 74, 13) +
+        '<path d="M24 70 C28 58 40 50 70 44 L88 26 H124 L138 42 C160 46 176 56 180 68 L176 78 H28 Z" fill="#c8102e" stroke="#8a0b1c" stroke-width="1.4"/>' +
+        '<path d="M90 28 L100 43 H126 L136 43 L122 28 Z" fill="#1a1020"/>' +
+        '<path d="M148 42 L176 46 L174 52 L146 50 Z" fill="#9a0d1a"/>' +
+        '<rect x="152" y="38" width="16" height="4" rx="1" fill="#1a1a1a"/>' +
+        '<path d="M36 62 C48 58 58 58 68 62" stroke="#5a0810" stroke-width="3" fill="none"/>' +
+        '<path d="M168 62 h10" stroke="#ffe58a" stroke-width="3" stroke-linecap="round"/>',
+
+      wheels(52, 152, 74, 12) +
+        '<path d="M22 70 C26 60 38 52 64 48 L86 30 H130 L152 46 C172 50 186 58 188 68 L184 76 H26 Z" fill="#0b2e8a" stroke="#071e5c" stroke-width="1.4"/>' +
+        '<path d="M28 62 H180" stroke="#c0c8d8" stroke-width="2"/>' +
+        '<path d="M88 32 L98 46 H132 L148 46 L128 32 Z" fill="#102038"/>' +
+        '<ellipse cx="34" cy="62" rx="8" ry="6" fill="#9aa6b8"/>' +
+        '<path d="M96 30 H128" stroke="#d8dee8" stroke-width="2"/>' +
+        '<path d="M174 60 h10" stroke="#ffe58a" stroke-width="3" stroke-linecap="round"/>',
+
+      wheels(54, 148, 74, 13) +
+        '<path d="M28 72 L56 44 L86 24 H128 L150 42 L178 62 L174 78 H32 Z" fill="#f5e000" stroke="#b39b00" stroke-width="1.4"/>' +
+        '<path d="M88 26 L100 42 H128 L144 42 L126 26 Z" fill="#1a1a14"/>' +
+        '<path d="M58 52 L78 52 L86 62 L58 64 Z" fill="#111"/>' +
+        '<path d="M32 68 L50 50" stroke="#fff2a0" stroke-width="3"/>' +
+        '<path d="M36 64 L52 48" stroke="#fff" stroke-width="2"/>' +
+        '<path d="M166 60 h10" stroke="#fff2a0" stroke-width="3" stroke-linecap="round"/>',
+
+      wheels(48, 154, 72, 13) +
+        '<path d="M26 68 C30 52 46 46 64 44 L76 26 H132 L148 44 C168 46 182 54 184 68 L180 78 H30 Z" fill="#c5c8ce" stroke="#8d9198" stroke-width="1.4"/>' +
+        '<path d="M78 28 L88 44 H130 L144 44 L130 28 Z" fill="#2a3344"/>' +
+        '<path d="M32 64 H178" stroke="#e8eaee" stroke-width="2"/>' +
+        '<circle cx="36" cy="56" r="4.5" fill="#eee" stroke="#8d9198" stroke-width="1.3"/>' +
+        '<path d="M170 60 h10" stroke="#ffe58a" stroke-width="3" stroke-linecap="round"/>' +
+        '<rect x="100" y="50" width="12" height="5" rx="1" fill="#a8adb6"/>'
+    ];
+    return wrapSvg("0 0 200 100", inner[tier - 1] || inner[0]);
+  }
+
+  function bagSVG(tier) {
+    var inner = [
+      '<path d="M28 44 H72 V96 H28 Z" fill="#c4a574" stroke="#8a6a3e" stroke-width="1.6"/>' +
+        '<path d="M28 58 H72" stroke="#00664f" stroke-width="5"/>' +
+        '<path d="M28 58 H72" stroke="#c4002b" stroke-width="2"/>' +
+        '<path d="M36 44 C36 32 42 26 50 26 C58 26 64 32 64 44" fill="none" stroke="#8a6a3e" stroke-width="3"/>' +
+        '<rect x="44" y="48" width="12" height="6" rx="1" fill="#d4af37"/>',
+
+      '<path d="M26 48 C26 44 30 42 36 42 H64 C70 42 74 44 74 48 V94 C74 98 70 100 64 100 H36 C30 100 26 98 26 94 Z" fill="#c4a35a" stroke="#8b5a2b" stroke-width="1.6"/>' +
+        '<path d="M34 42 C34 30 40 24 50 24 C60 24 66 30 66 42" fill="none" stroke="#8b5a2b" stroke-width="3.2"/>' +
+        '<rect x="45" y="56" width="10" height="12" rx="2" fill="#d4af37"/>' +
+        '<circle cx="50" cy="62" r="2" fill="#8b5a2b"/>' +
+        '<path d="M30 52 H70" stroke="#d4af37" stroke-width="2"/>',
+
+      '<path d="M24 50 L32 100 H68 L76 50 Z" fill="#f37021" stroke="#c45310" stroke-width="1.6"/>' +
+        '<path d="M34 50 C34 34 40 26 50 26 C60 26 66 34 66 50" fill="none" stroke="#c45310" stroke-width="5" stroke-linecap="round"/>' +
+        '<rect x="44" y="58" width="12" height="8" rx="2" fill="#d8d0c4"/>' +
+        '<path d="M36 70 H64" stroke="#c45310" stroke-width="3"/>' +
+        '<path d="M70 62 C78 62 80 72 74 76" fill="none" stroke="#8b5a2b" stroke-width="2"/>' +
+        '<circle cx="74" cy="78" r="3.2" fill="#8b5a2b"/>',
+
+      '<path d="M20 46 C22 42 28 40 36 40 H64 C76 40 82 44 84 52 L80 102 H22 Z" fill="#1a1a1a" stroke="#000" stroke-width="1.4"/>' +
+        '<path d="M32 40 C30 22 38 16 50 16 C62 16 70 22 68 40" fill="none" stroke="#1a1a1a" stroke-width="4"/>' +
+        '<rect x="46" y="58" width="8" height="6" rx="1" fill="#333"/>',
+
+      '<path d="M28 48 H72 V96 H28 Z" fill="#1c1c1c" stroke="#111" stroke-width="1.6"/>' +
+        '<path d="M28 48 H72 V62 H28 Z" fill="#e8d5b5"/>' +
+        '<path d="M28 62 H72" stroke="#c4b08a" stroke-width="2"/>' +
+        '<circle cx="50" cy="56" r="4" fill="#d4af37"/>' +
+        '<path d="M32 48 C22 28 34 18 50 22 C66 18 78 28 68 48" fill="none" stroke="#d4af37" stroke-width="2.4"/>' +
+        '<path d="M32 48 C22 28 34 18 50 22 C66 18 78 28 68 48" fill="none" stroke="#e8d5b5" stroke-width="1"/>'
+    ];
+    return wrapSvg("0 0 100 110", inner[tier - 1] || inner[0]);
+  }
+
+
+  /* ---------- Candle generation (history + independent next bar) ---------- */
+  function generateRound() {
+    var n = rint(5, 8);
+    var up = Math.random() < 0.5;
+    var pContinue = 0.72;
+    var close = rand(48, 62);
+    var candles = [];
+    var i, goUp, open, body, newClose, high, low;
+
+    for (i = 0; i < n; i++) {
+      goUp = Math.random() < (up ? pContinue : 1 - pContinue);
+      open = close + rand(-1.2, 1.2);
+      body = rand(2.4, 6.5);
+      newClose = goUp ? open + body : open - body;
+      high = Math.max(open, newClose) + rand(0.4, 3.2);
+      low = Math.min(open, newClose) - rand(0.4, 3.2);
+      candles.push({ open: open, close: newClose, high: high, low: low });
+      close = newClose;
+    }
+
+    var lastC = candles[candles.length - 1];
+    var lastUp = lastC.close >= lastC.open;
+    // Mild continuation bias, but both next-bar outcomes remain possible.
+    var goNext = Math.random() < 0.62 ? lastUp : !lastUp;
+    open = lastC.close + rand(-0.8, 0.8);
+    body = rand(2.6, 6.2);
+    var nClose = goNext ? open + body : open - body;
+    var nextCandle = {
+      open: open,
+      close: nClose,
+      high: Math.max(open, nClose) + rand(0.3, 2.4),
+      low: Math.min(open, nClose) - rand(0.3, 2.4)
+    };
+    var answer = nextCandle.close >= nextCandle.open ? "up" : "down";
+    return { candles: candles, answer: answer, nextCandle: nextCandle };
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    if (h < 0) { y += h; h = -h; }
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function fmtPx(v) {
+    if (v == null || isNaN(v)) return "—";
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+
+  function selectedCandle() {
+    if (!state.candles || !state.candles.length) return null;
+    var idx = state.selectedIndex;
+    if (idx == null) idx = state.revealed ? state.candles.length : state.candles.length - 1;
+    if (state.revealed && idx === state.candles.length) return state.nextCandle;
+    if (idx >= 0 && idx < state.candles.length) return state.candles[idx];
+    return state.candles[state.candles.length - 1];
+  }
+
+  function renderOhlc() {
+    var bar = $("ohlcBar");
+    if (!bar) return;
+    var c = selectedCandle();
+    var idx = state.selectedIndex;
+    if (idx == null) idx = state.revealed ? state.candles.length : state.candles.length - 1;
+    var isNext = !!(state.revealed && state.nextCandle && c === state.nextCandle);
+    var label;
+    if (!c) {
+      $("ohlcLabel").textContent = t("ohlcLatest");
+      $("ohlcDir").textContent = "—";
+      $("ohlcO").textContent = "—";
+      $("ohlcH").textContent = "—";
+      $("ohlcL").textContent = "—";
+      $("ohlcC").textContent = "—";
+      bar.classList.remove("up", "down");
+      return;
+    }
+    var yang = c.close >= c.open;
+    if (isNext) label = t("ohlcNext");
+    else if (idx === state.candles.length - 1 && !state.revealed) label = t("ohlcLatest");
+    else label = t("ohlcBar", { n: idx + 1 });
+    $("ohlcLabel").textContent = label;
+    $("ohlcDir").textContent = yang ? t("up") : t("down");
+    $("ohlcO").textContent = fmtPx(c.open);
+    $("ohlcH").textContent = fmtPx(c.high);
+    $("ohlcL").textContent = fmtPx(c.low);
+    $("ohlcC").textContent = fmtPx(c.close);
+    bar.classList.toggle("up", yang);
+    bar.classList.toggle("down", !yang);
+  }
+
+  function onChartPointer(ev) {
+    var layout = state.chartLayout;
+    var canvas = $("chart");
+    if (!layout || !canvas || !state.candles || !state.candles.length) return;
+    var rect = canvas.getBoundingClientRect();
+    var x = (ev.clientX != null ? ev.clientX : (ev.touches && ev.touches[0] ? ev.touches[0].clientX : 0)) - rect.left;
+    var idx = Math.floor(x / layout.slot);
+    if (idx < 0) return;
+    if (idx < state.candles.length) {
+      state.selectedIndex = idx;
+      drawChart();
+      renderOhlc();
+      return;
+    }
+    if (state.revealed && idx === state.candles.length) {
+      state.selectedIndex = state.candles.length;
+      drawChart();
+      renderOhlc();
+    }
+  }
+
+  function drawChart() {
+    var canvas = $("chart");
+    if (!canvas) return;
+    var wrap = canvas.parentElement;
+    var dpr = window.devicePixelRatio || 1;
+    var w = wrap.clientWidth;
+    var h = wrap.clientHeight;
+    if (w < 8 || h < 8) return;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.fillStyle = "#1b2438";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    var g;
+    for (g = 1; g < 4; g++) {
+      var gy = (h * g) / 4;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    if (!state.candles || !state.candles.length) return;
+
+    var historyN = state.candles.length;
+    var n = historyN + 1;
+    var shown = state.candles.slice();
+    if (state.revealed && state.nextCandle) shown.push(state.nextCandle);
+
+    var lo = Infinity, hi = -Infinity, c, i;
+    for (i = 0; i < shown.length; i++) {
+      c = shown[i];
+      if (c.low < lo) lo = c.low;
+      if (c.high > hi) hi = c.high;
+    }
+    var pad = (hi - lo) * 0.14 || 4;
+    lo -= pad;
+    hi += pad;
+    function yOf(v) { return 10 + ((hi - v) / (hi - lo)) * (h - 20); }
+
+    var slot = w / n;
+    var cw = Math.min(22, slot * 0.48);
+    state.chartLayout = { w: w, h: h, slot: slot, n: n, historyN: historyN };
+
+    var sel = state.selectedIndex;
+    if (sel == null) sel = state.revealed ? historyN : historyN - 1;
+
+    for (i = 0; i < shown.length; i++) {
+      c = shown[i];
+      var x = slot * (i + 0.5);
+      var yang = c.close >= c.open;
+      var col = yang ? "#26a69a" : "#ef5350";
+      var isNext = state.revealed && i === historyN;
+      if (i === sel) {
+        ctx.fillStyle = isNext ? "rgba(255,210,74,0.22)" : "rgba(255,255,255,0.10)";
+        ctx.fillRect(slot * i, 0, slot, h);
+      } else if (isNext) {
+        ctx.fillStyle = "rgba(255,210,74,0.12)";
+        ctx.fillRect(slot * i, 0, slot, h);
+      }
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, yOf(c.high));
+      ctx.lineTo(x, yOf(c.low));
+      ctx.stroke();
+      var y1 = yOf(Math.max(c.open, c.close));
+      var y2 = yOf(Math.min(c.open, c.close));
+      var bh = Math.max(2, y2 - y1);
+      roundRect(ctx, x - cw / 2, y1, cw, bh, 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+    }
+
+    if (!state.revealed) {
+      var gx = slot * (historyN + 0.5);
+      ctx.strokeStyle = "rgba(255,233,168,0.45)";
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.strokeRect(slot * historyN + 6, 18, slot - 12, h - 28);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255,233,168,0.8)";
+      ctx.font = "700 16px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("?", gx, h / 2);
+    }
+
+    var tag = $("nextTag");
+    if (tag) {
+      tag.textContent = state.revealed ? t("nextTag") : t("nextPending");
+      tag.classList.add("show");
+      tag.classList.toggle("pending", !state.revealed);
+      var tagLeft = slot * historyN + Math.max(2, (slot - 52) / 2);
+      if (tagLeft < 4) tagLeft = 4;
+      if (tagLeft + 56 > w) tagLeft = Math.max(4, w - 60);
+      tag.style.left = tagLeft + "px";
+      tag.style.right = "auto";
+    }
+  }
+
+
+  /* ---------- i18n ---------- */
+  var I18N = {
+    "zh-CN": {
+      title: "K线幸运屋",
+      tagline: "看走势 · 开盲盒 · 陪宝宝长大",
+      pickRole: "请选择角色",
+      male: "男",
+      female: "女",
+      maleHint: "蓝衣宝宝",
+      femaleHint: "粉衣宝宝",
+      start: "开始冒险",
+      startHint: "请先点选「男」或「女」，再按开始",
+      openTip: "请用 Safari 或 Chrome 打开本文件再玩，不要停在聊天预览里。先点选「男」或「女」，再按「开始冒险」。",
+      startToast: "请先点选「男」或「女」",
+      disclaimer: "仅供娱乐读图练习，不构成投资建议。图标为风格化示意，并非官方产品图或商标。",
+      tabPlay: "猜K线",
+      tabRoom: "我的空间",
+      score: "得分",
+      coins: "积分",
+      bestStreak: "最佳连对",
+      streak: "连对",
+      chartHead: "看已出现的K线，猜下一根",
+      nextTag: "下一根",
+      nextPending: "待猜",
+      ohlcOpen: "开",
+      ohlcHigh: "高",
+      ohlcLow: "低",
+      ohlcClose: "收",
+      ohlcLatest: "最新一根",
+      ohlcNext: "下一根（已揭示）",
+      ohlcBar: "第 {n} 根",
+      ohlcHint: "点图上的K线，可查看该根开高低收",
+      guessHint: "看已出现的K线，选「升」或「跌」，猜下一根是升还是跌",
+      up: "升",
+      down: "跌",
+      boxBtn: "开盲盒 · {cost} 积分（现有 {coins}）",
+      boxBtnShort: "开盲盒 · {cost} 积分",
+      sit: "坐进车里",
+      stand: "下车",
+      noCarHint: "开盲盒可以抽到车哦",
+      myCars: "我的车辆",
+      myBags: "我的名牌袋",
+      notOwned: "未获得",
+      lookTitle: "自选外观",
+      lookHint: "赢了任务才能挑选。先预览实际效果，再决定是否换上。",
+      cat_hair: "发型",
+      cat_brows: "眼眉",
+      cat_eyes: "眼睛",
+      cat_mouth: "嘴巴",
+      cat_shoes: "鞋袜",
+      part_fluff: "绒发",
+      part_short: "短发",
+      part_long: "长发",
+      part_twin: "双髻",
+      part_monk: "光头",
+      part_none: "自然",
+      part_soft: "浅眉",
+      part_thick: "浓眉",
+      part_round: "圆眼",
+      part_sparkle: "亮眼",
+      part_sleepy: "眯眼",
+      part_tiny: "小嘴",
+      part_smile: "微笑",
+      part_surprise: "惊讶",
+      part_booties: "宝宝鞋",
+      part_sneakers: "波鞋",
+      part_socks: "条纹袜",
+      needScore: "答对 {n} 题",
+      needStreak: "连对 {n} 题",
+      needRounds: "玩 {n} 轮",
+      needGrowth: "成长到{name}",
+      locked: "未解锁",
+      previewing: "预览中：{name}。看看效果，再决定是否换上。",
+      confirmLook: "确认换上",
+      cancelLook: "取消",
+      lookConfirmed: "已换上：{name}",
+      pickLocked: "还没解锁。先完成：{need}",
+      unlockedParts: "解锁外观：{names}。可在「我的空间」预览后选用。",
+      grewUp: "长大了！现在是「{name}」",
+      growth_baby: "宝宝",
+      growth_toddler: "幼童",
+      growth_child: "小孩",
+      growth_teen: "少年",
+      growth_adult: "大人",
+      growth_monk: "小沙弥",
+      growthNext: "再玩 {n} 轮到「{name}」",
+      growthMax: "已长大到「{name}」",
+      feedbackOk: "答对了！得分 +1，积分 +2。下一根是「{word}」（开 {open}，收 {close}）。",
+      feedbackBad: "答错了，这轮不得分，连对清零。下一根是「{word}」（开 {open}，收 {close}）。",
+      candleCount: "已出现 {n} 根",
+      fwBanner: "连对 {n} 题！",
+      lootOpening: "开启中…",
+      lootOk: "收下",
+      carFull: "车辆已集齐",
+      carFullSub: "你已拥有全部车辆风格化车型，积分 +{n}！",
+      gotCar: "获得车辆：{name}",
+      firstCar: "第一辆车已经开进你的小空间啦！",
+      carUp: "车辆升级到「{name}」（风格化示意）",
+      bagFull: "名牌袋已集齐",
+      bagFullSub: "你已拥有全部名牌袋风格化款式，积分 +{n}！",
+      gotBag: "获得名牌袋：{name}",
+      firstBag: "第一只袋子入手！",
+      bagUp: "名牌袋升级到「{name}」（风格化示意）"
+    },
+    "zh-TW": {
+      title: "K線幸運屋",
+      tagline: "看走勢 · 開盲盒 · 陪寶寶長大",
+      pickRole: "請選擇角色",
+      male: "男",
+      female: "女",
+      maleHint: "藍衣寶寶",
+      femaleHint: "粉衣寶寶",
+      start: "開始冒險",
+      startHint: "請先點選「男」或「女」，再按開始",
+      openTip: "請用 Safari 或 Chrome 打開本檔再玩，不要停在聊天預覽裡。先點選「男」或「女」，再按「開始冒險」。",
+      startToast: "請先點選「男」或「女」",
+      disclaimer: "僅供娛樂讀圖練習，不構成投資建議。圖示為風格化示意，並非官方產品圖或商標。",
+      tabPlay: "猜K線",
+      tabRoom: "我的空間",
+      score: "得分",
+      coins: "積分",
+      bestStreak: "最佳連對",
+      streak: "連對",
+      chartHead: "看已出現的K線，猜下一根",
+      nextTag: "下一根",
+      nextPending: "待猜",
+      ohlcOpen: "開",
+      ohlcHigh: "高",
+      ohlcLow: "低",
+      ohlcClose: "收",
+      ohlcLatest: "最新一根",
+      ohlcNext: "下一根（已揭示）",
+      ohlcBar: "第 {n} 根",
+      ohlcHint: "點圖上的K線，可查看該根開高低收",
+      guessHint: "看已出現的K線，選「升」或「跌」，猜下一根是升還是跌",
+      up: "升",
+      down: "跌",
+      boxBtn: "開盲盒 · {cost} 積分（現有 {coins}）",
+      boxBtnShort: "開盲盒 · {cost} 積分",
+      sit: "坐進車裏",
+      stand: "下車",
+      noCarHint: "開盲盒可以抽到車哦",
+      myCars: "我的車輛",
+      myBags: "我的名牌袋",
+      notOwned: "未獲得",
+      lookTitle: "自選外觀",
+      lookHint: "贏了任務才能挑選。先預覽實際效果，再決定是否換上。",
+      cat_hair: "髮型",
+      cat_brows: "眉毛",
+      cat_eyes: "眼睛",
+      cat_mouth: "嘴巴",
+      cat_shoes: "鞋襪",
+      part_fluff: "絨髮",
+      part_short: "短髮",
+      part_long: "長髮",
+      part_twin: "雙髻",
+      part_monk: "光頭",
+      part_none: "自然",
+      part_soft: "淺眉",
+      part_thick: "濃眉",
+      part_round: "圓眼",
+      part_sparkle: "亮眼",
+      part_sleepy: "眯眼",
+      part_tiny: "小嘴",
+      part_smile: "微笑",
+      part_surprise: "驚訝",
+      part_booties: "寶寶鞋",
+      part_sneakers: "運動鞋",
+      part_socks: "條紋襪",
+      needScore: "答對 {n} 題",
+      needStreak: "連對 {n} 題",
+      needRounds: "玩 {n} 輪",
+      needGrowth: "成長到{name}",
+      locked: "未解鎖",
+      previewing: "預覽中：{name}。看看效果，再決定是否換上。",
+      confirmLook: "確認換上",
+      cancelLook: "取消",
+      lookConfirmed: "已換上：{name}",
+      pickLocked: "還沒解鎖。先完成：{need}",
+      unlockedParts: "解鎖外觀：{names}。可在「我的空間」預覽後選用。",
+      grewUp: "長大了！現在是「{name}」",
+      growth_baby: "寶寶",
+      growth_toddler: "幼童",
+      growth_child: "小孩",
+      growth_teen: "少年",
+      growth_adult: "大人",
+      growth_monk: "小沙彌",
+      growthNext: "再玩 {n} 輪到「{name}」",
+      growthMax: "已長大到「{name}」",
+      feedbackOk: "答對了！得分 +1，積分 +2。下一根是「{word}」（開 {open}，收 {close}）。",
+      feedbackBad: "答錯了，這輪不得分，連對清零。下一根是「{word}」（開 {open}，收 {close}）。",
+      candleCount: "已出現 {n} 根",
+      fwBanner: "連對 {n} 題！",
+      lootOpening: "開啟中…",
+      lootOk: "收下",
+      carFull: "車輛已集齊",
+      carFullSub: "你已擁有全部車輛風格化車型，積分 +{n}！",
+      gotCar: "獲得車輛：{name}",
+      firstCar: "第一輛車已經開進你的小空間啦！",
+      carUp: "車輛升級到「{name}」（風格化示意）",
+      bagFull: "名牌袋已集齊",
+      bagFullSub: "你已擁有全部名牌袋風格化款式，積分 +{n}！",
+      gotBag: "獲得名牌袋：{name}",
+      firstBag: "第一只袋子入手！",
+      bagUp: "名牌袋升級到「{name}」（風格化示意）"
+    },
+    en: {
+      title: "K-Line Lucky House",
+      tagline: "Read the trend · Open boxes · Grow with your baby",
+      pickRole: "Choose a character",
+      male: "Boy",
+      female: "Girl",
+      maleHint: "Baby in blue",
+      femaleHint: "Baby in pink",
+      start: "Start adventure",
+      startHint: "Please pick Boy or Girl first, then start",
+      openTip: "Open this file in Safari or Chrome to play; don't stay in a chat preview. Pick Boy or Girl, then tap Start adventure.",
+      startToast: "Please pick Boy or Girl first",
+      disclaimer: "For fun chart-reading practice only, not investment advice. Icons are stylized and are not official product images or trademarks.",
+      tabPlay: "Guess K-line",
+      tabRoom: "My room",
+      score: "Score",
+      coins: "Points",
+      bestStreak: "Best streak",
+      streak: "Streak",
+      chartHead: "Read the candles, guess the next one",
+      nextTag: "Next",
+      nextPending: "Next?",
+      ohlcOpen: "O",
+      ohlcHigh: "H",
+      ohlcLow: "L",
+      ohlcClose: "C",
+      ohlcLatest: "Latest candle",
+      ohlcNext: "Next candle (revealed)",
+      ohlcBar: "Candle {n}",
+      ohlcHint: "Tap a candle to see its open, high, low, and close",
+      guessHint: "Look at the candles on the chart, then pick Up or Down for the next one",
+      up: "Up",
+      down: "Down",
+      boxBtn: "Blind box · {cost} pts (you have {coins})",
+      boxBtnShort: "Blind box · {cost} pts",
+      sit: "Sit in the car",
+      stand: "Get out",
+      noCarHint: "Open a blind box to win a car",
+      myCars: "My cars",
+      myBags: "My bags",
+      notOwned: "Locked",
+      lookTitle: "Looks",
+      lookHint: "Win a task before you can choose a part. Preview it on the character, then confirm.",
+      cat_hair: "Hair",
+      cat_brows: "Brows",
+      cat_eyes: "Eyes",
+      cat_mouth: "Mouth",
+      cat_shoes: "Shoes",
+      part_fluff: "Fluff",
+      part_short: "Short",
+      part_long: "Long",
+      part_twin: "Pigtails",
+      part_monk: "Bald",
+      part_none: "Natural",
+      part_soft: "Soft brows",
+      part_thick: "Thick brows",
+      part_round: "Round eyes",
+      part_sparkle: "Sparkle",
+      part_sleepy: "Sleepy",
+      part_tiny: "Tiny",
+      part_smile: "Smile",
+      part_surprise: "Surprise",
+      part_booties: "Booties",
+      part_sneakers: "Sneakers",
+      part_socks: "Striped socks",
+      needScore: "Get {n} correct",
+      needStreak: "Streak of {n}",
+      needRounds: "Play {n} rounds",
+      needGrowth: "Grow to {name}",
+      locked: "Locked",
+      previewing: "Preview: {name}. Check the look, then confirm to wear it.",
+      confirmLook: "Confirm",
+      cancelLook: "Cancel",
+      lookConfirmed: "Wearing: {name}",
+      pickLocked: "Not yet unlocked. First complete: {need}",
+      unlockedParts: "Unlocked look: {names}. Preview it in My room, then choose.",
+      grewUp: "Grown up! Now a {name}",
+      growth_baby: "Baby",
+      growth_toddler: "Toddler",
+      growth_child: "Kid",
+      growth_teen: "Teen",
+      growth_adult: "Adult",
+      growth_monk: "Little Monk",
+      growthNext: "{n} more round(s) to {name}",
+      growthMax: "Fully grown: {name}",
+      feedbackOk: "Correct! +1 score, +2 points. The next candle was {word} (open {open}, close {close}).",
+      feedbackBad: "Wrong. No points this round, and your streak resets. The next candle was {word} (open {open}, close {close}).",
+      candleCount: "{n} candles shown",
+      fwBanner: "Streak of {n}!",
+      lootOpening: "Opening…",
+      lootOk: "Collect",
+      carFull: "All cars collected",
+      carFullSub: "You already have every stylized car. +{n} points!",
+      gotCar: "Car unlocked: {name}",
+      firstCar: "Your first car has rolled into the room!",
+      carUp: "Car upgraded to {name} (stylized)",
+      bagFull: "All bags collected",
+      bagFullSub: "You already have every stylized bag. +{n} points!",
+      gotBag: "Bag unlocked: {name}",
+      firstBag: "Your first bag is in!",
+      bagUp: "Bag upgraded to {name} (stylized)"
+    }
+  };
+
+  function t(key, vars) {
+    var pack = I18N[state.lang] || I18N["zh-CN"];
+    var s = pack[key];
+    if (s == null) s = I18N["zh-CN"][key];
+    if (s == null) s = key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return s;
+  }
+
+  function langAttr(lang) {
+    if (lang === "zh-TW") return "zh-Hant";
+    if (lang === "en") return "en";
+    return "zh-CN";
+  }
+
+  function applyLang() {
+    document.documentElement.lang = langAttr(state.lang);
+    document.title = t("title");
+    var nodes = document.querySelectorAll("[data-i18n]");
+    var i, el, key;
+    for (i = 0; i < nodes.length; i++) {
+      el = nodes[i];
+      key = el.getAttribute("data-i18n");
+      el.textContent = t(key);
+    }
+    var btns = document.querySelectorAll(".lang-btn");
+    for (i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("on", btns[i].getAttribute("data-lang") === state.lang);
+    }
+    if (state.gender) {
+      var hint = $("startHint");
+      if (hint) hint.classList.add("hidden");
+    }
+    if ($("gameScreen") && !$("gameScreen").classList.contains("hidden")) {
+      renderAvatar();
+      renderStats();
+      renderCollection();
+      renderRoom();
+      renderLooks();
+      if (state.candles && state.candles.length) {
+        $("candleCount").textContent = t("candleCount", { n: state.candles.length });
+        drawChart();
+        renderOhlc();
+      }
+      if (!state.revealed) setFeedback(t("guessHint"), "");
+    }
+  }
+
+  function setLang(lang) {
+    if (!I18N[lang]) return;
+    state.lang = lang;
+    try { localStorage.setItem("kline-lang", lang); } catch (e) {}
+    applyLang();
+  }
+
+  /* ---------- Growth & looks ---------- */
+  var GROWTH = [
+    { id: "baby", at: 0 },
+    { id: "toddler", at: 3 },
+    { id: "child", at: 6 },
+    { id: "teen", at: 10 },
+    { id: "adult", at: 15 },
+    { id: "monk", at: 21 }
+  ];
+
+  var PARTS = [
+    { id: "fluff", cat: "hair", need: null },
+    { id: "short", cat: "hair", need: { score: 4 } },
+    { id: "long", cat: "hair", need: { score: 8 } },
+    { id: "twin", cat: "hair", need: { score: 8 } },
+    { id: "monk", cat: "hair", need: { growth: "monk" } },
+    { id: "none", cat: "brows", need: null },
+    { id: "soft", cat: "brows", need: { streak: 2 } },
+    { id: "thick", cat: "brows", need: { streak: 4 } },
+    { id: "round", cat: "eyes", need: null },
+    { id: "sparkle", cat: "eyes", need: { rounds: 3 } },
+    { id: "sleepy", cat: "eyes", need: { score: 5 } },
+    { id: "tiny", cat: "mouth", need: null },
+    { id: "smile", cat: "mouth", need: { score: 1 } },
+    { id: "surprise", cat: "mouth", need: { score: 4 } },
+    { id: "booties", cat: "shoes", need: null },
+    { id: "sneakers", cat: "shoes", need: { score: 3 } },
+    { id: "socks", cat: "shoes", need: { score: 6 } }
+  ];
+
+  var CATS = ["hair", "brows", "eyes", "mouth", "shoes"];
+
+  function growthIndexFromRounds(rounds) {
+    var i, idx = 0;
+    for (i = 0; i < GROWTH.length; i++) {
+      if (rounds >= GROWTH[i].at) idx = i;
+    }
+    return idx;
+  }
+
+  function needText(need) {
+    if (!need) return "";
+    if (need.score) return t("needScore", { n: need.score });
+    if (need.streak) return t("needStreak", { n: need.streak });
+    if (need.rounds) return t("needRounds", { n: need.rounds });
+    if (need.growth) return t("needGrowth", { name: t("growth_" + need.growth) });
+    return t("locked");
+  }
+
+  function meetsNeed(need) {
+    if (!need) return true;
+    if (need.score && state.score < need.score) return false;
+    if (need.streak && state.bestStreak < need.streak) return false;
+    if (need.rounds && state.rounds < need.rounds) return false;
+    if (need.growth) {
+      var have = growthIndexFromRounds(state.rounds);
+      var want = 0, i;
+      for (i = 0; i < GROWTH.length; i++) if (GROWTH[i].id === need.growth) want = i;
+      if (have < want) return false;
+    }
+    return true;
+  }
+
+  function isUnlocked(part) {
+    return !part.need || !!state.unlocked[part.id];
+  }
+
+  function findPart(id) {
+    var i;
+    for (i = 0; i < PARTS.length; i++) if (PARTS[i].id === id) return PARTS[i];
+    return null;
+  }
+
+  function currentLook() {
+    var look = {
+      hair: state.parts.hair,
+      brows: state.parts.brows,
+      eyes: state.parts.eyes,
+      mouth: state.parts.mouth,
+      shoes: state.parts.shoes
+    };
+    if (state.preview) look[state.preview.cat] = state.preview.id;
+    return look;
+  }
+
+  function applyCharClass(el, extras) {
+    if (!el) return;
+    var look = currentLook();
+    var sitting = el.classList.contains("sitting");
+    var idle = el.classList.contains("idle");
+    var grew = el.classList.contains("just-grew");
+    var g = GROWTH[state.growth] || GROWTH[0];
+    var sex = state.gender === "f" ? "female" : "male";
+    el.className = [
+      "char", sex,
+      "stage-" + g.id,
+      "hair-" + look.hair,
+      "brows-" + look.brows,
+      "eyes-" + look.eyes,
+      "mouth-" + look.mouth,
+      "shoes-" + look.shoes,
+      extras || ""
+    ].join(" ").replace(/\s+/g, " ").trim();
+    if (sitting) el.classList.add("sitting");
+    else if (idle || (extras && extras.indexOf("idle") >= 0)) el.classList.add("idle");
+    if (grew) el.classList.add("just-grew");
+  }
+
+  function paintCharacters() {
+    var roomChar = $("char");
+    if (roomChar) applyCharClass(roomChar, roomChar.classList.contains("sitting") ? "" : "idle");
+    applyCharClass($("avatarChar"), "");
+    applyCharClass($("previewChar"), "");
+  }
+
+
+  function renderGrowth() {
+    var idx = state.growth;
+    var g = GROWTH[idx];
+    var tag = $("growTag");
+    var fill = $("growFill");
+    var nameEl = $("avatarName");
+    if (nameEl) nameEl.textContent = t("growth_" + g.id);
+    if (idx >= GROWTH.length - 1) {
+      if (tag) tag.textContent = t("growthMax", { name: t("growth_" + g.id) });
+      if (fill) fill.style.width = "100%";
+      return;
+    }
+    var cur = GROWTH[idx].at;
+    var next = GROWTH[idx + 1];
+    var span = next.at - cur;
+    var pct = span <= 0 ? 1 : (state.rounds - cur) / span;
+    if (pct < 0) pct = 0;
+    if (pct > 1) pct = 1;
+    if (fill) fill.style.width = Math.round(pct * 100) + "%";
+    if (tag) tag.textContent = t("growthNext", { n: next.at - state.rounds, name: t("growth_" + next.id) });
+  }
+
+  function renderAvatar() {
+    applyCharClass($("avatarChar"), "");
+    renderGrowth();
+  }
+
+  function checkGrowth() {
+    var idx = growthIndexFromRounds(state.rounds);
+    if (idx > state.growth) {
+      state.growth = idx;
+      showToast(t("grewUp", { name: t("growth_" + GROWTH[idx].id) }));
+      var char = $("char");
+      if (char) {
+        char.classList.remove("just-grew");
+        void char.offsetWidth;
+        applyCharClass(char, char.classList.contains("sitting") ? "" : "idle");
+        char.classList.add("just-grew");
+        setTimeout(function () { char.classList.remove("just-grew"); }, 800);
+      }
+      renderAvatar();
+      renderRoom();
+      return true;
+    }
+    return false;
+  }
+
+  function checkPartUnlocks() {
+    var newly = [];
+    var i, p;
+    for (i = 0; i < PARTS.length; i++) {
+      p = PARTS[i];
+      if (!state.unlocked[p.id] && meetsNeed(p.need)) {
+        state.unlocked[p.id] = true;
+        if (p.need) newly.push(p);
+      }
+    }
+    if (newly.length) {
+      var names = newly.map(function (x) { return t("part_" + x.id); });
+      var sep = state.lang === "en" ? ", " : "、";
+      showToast(t("unlockedParts", { names: names.join(sep) }));
+      renderLooks();
+    }
+    return newly;
+  }
+
+  function renderLooks() {
+    var root = $("lookCats");
+    if (!root) return;
+    var html = "";
+    var c, i, p, unlocked, equipped, previewing, req;
+    for (c = 0; c < CATS.length; c++) {
+      html += '<div class="look-cat"><div class="look-cat-name">' + t("cat_" + CATS[c]) + '</div><div class="look-row">';
+      for (i = 0; i < PARTS.length; i++) {
+        p = PARTS[i];
+        if (p.cat !== CATS[c]) continue;
+        unlocked = isUnlocked(p);
+        equipped = !state.preview && state.parts[p.cat] === p.id;
+        previewing = state.preview && state.preview.id === p.id;
+        req = p.need ? needText(p.need) : "";
+        html += '<button type="button" class="look-item'
+          + (unlocked ? "" : " locked")
+          + (equipped ? " on" : "")
+          + (previewing ? " previewing" : "")
+          + '" data-part="' + p.id + '">'
+          + '<div class="nm">' + t("part_" + p.id) + "</div>"
+          + (unlocked ? "" : '<div class="req">' + (req || t("locked")) + "</div>")
+          + "</button>";
+      }
+      html += "</div></div>";
+    }
+    root.innerHTML = html;
+
+    var bar = $("lookPreviewBar");
+    if (!bar) return;
+    if (state.preview) {
+      bar.classList.add("show");
+      $("lookPreviewText").textContent = t("previewing", { name: t("part_" + state.preview.id) });
+    } else {
+      bar.classList.remove("show");
+      $("lookPreviewText").textContent = "";
+    }
+  }
+
+  function previewPart(id) {
+    var p = findPart(id);
+    if (!p) return;
+    if (!isUnlocked(p)) {
+      showToast(t("pickLocked", { need: needText(p.need) }));
+      return;
+    }
+    if (state.parts[p.cat] === p.id && !(state.preview && state.preview.id === p.id)) {
+      /* already wearing it: still allow preview so the confirm flow is visible if they want, but just toast */
+      state.preview = { cat: p.cat, id: p.id };
+    } else {
+      state.preview = { cat: p.cat, id: p.id };
+    }
+    paintCharacters();
+    renderLooks();
+    var room = $("roomView");
+    if (room) room.scrollTop = 0;
+  }
+
+  function cancelLook() {
+    state.preview = null;
+    paintCharacters();
+    renderLooks();
+  }
+
+  function confirmLook() {
+    if (!state.preview) return;
+    var id = state.preview.id;
+    var cat = state.preview.cat;
+    var p = findPart(id);
+    if (!p || !isUnlocked(p)) return;
+    state.parts[cat] = id;
+    state.preview = null;
+    paintCharacters();
+    renderLooks();
+    showToast(t("lookConfirmed", { name: t("part_" + id) }));
+  }
+
+  function dismissFireworks() {
+    clearTimeout(fwTimer);
+    if (fwRaf) cancelAnimationFrame(fwRaf);
+    fwRaf = 0;
+    $("fwOverlay").classList.remove("show");
+  }
+
+  function launchFireworks() {
+    var overlay = $("fwOverlay");
+    var canvas = $("fwCanvas");
+    $("fwBanner").textContent = t("fwBanner", { n: state.streak });
+    overlay.classList.add("show");
+    playCelebrate();
+
+    var dpr = window.devicePixelRatio || 1;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var colors = ["#ff4d6d", "#ffd93d", "#6bcb77", "#4d96ff", "#ff8c42", "#c77dff", "#ffffff"];
+    var particles = [];
+
+    function burst(x, y) {
+      var k;
+      for (k = 0; k < 46; k++) {
+        var a = Math.random() * Math.PI * 2;
+        var s = 1.6 + Math.random() * 5.8;
+        particles.push({
+          x: x, y: y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          life: 1,
+          color: colors[rint(0, colors.length - 1)],
+          r: 1.6 + Math.random() * 2.8
+        });
+      }
+    }
+
+    burst(w * 0.5, h * 0.32);
+    var bursts = 1;
+    var burstClock = setInterval(function () {
+      burst(w * (0.18 + Math.random() * 0.64), h * (0.16 + Math.random() * 0.4));
+      bursts += 1;
+      if (bursts >= 6) clearInterval(burstClock);
+    }, 200);
+
+    var start = performance.now();
+    function frame() {
+      ctx.clearRect(0, 0, w, h);
+      var i, p;
+      for (i = particles.length - 1; i >= 0; i--) {
+        p = particles[i];
+        p.vy += 0.07;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.012;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (performance.now() - start < 2200 && overlay.classList.contains("show")) {
+        fwRaf = requestAnimationFrame(frame);
+      } else {
+        clearInterval(burstClock);
+        dismissFireworks();
+      }
+    }
+    fwRaf = requestAnimationFrame(frame);
+    clearTimeout(fwTimer);
+    fwTimer = setTimeout(function () {
+      clearInterval(burstClock);
+      dismissFireworks();
+    }, 2200);
+  }
+
+
+
+  function renderStats() {
+    $("scoreVal").textContent = String(state.score);
+    $("coinVal").textContent = String(state.coins);
+    $("streakVal").textContent = String(state.streak);
+    $("bestVal").textContent = String(state.bestStreak);
+    var boxBtn = $("boxBtn");
+    boxBtn.disabled = state.busy || state.coins < BOX_COST;
+    boxBtn.textContent = t("boxBtn", { cost: BOX_COST, coins: state.coins });
+  }
+
+  function slotHTML(svg, name, owned) {
+    return (
+      '<div class="slot ' + (owned ? "on" : "off") + '">' +
+        (owned ? svg : '<div class="lock">🔒</div>') +
+        '<div class="nm">' + (owned ? name : t("notOwned")) + "</div>" +
+      "</div>"
+    );
+  }
+
+  function renderCollection() {
+    $("carSlots").innerHTML = CARS.map(function (c, i) {
+      return slotHTML(carSVG(i + 1), c.name, state.carTier > i);
+    }).join("");
+    $("bagSlots").innerHTML = BAGS.map(function (c, i) {
+      return slotHTML(bagSVG(i + 1), c.name, state.bagTier > i);
+    }).join("");
+  }
+
+  function renderRoom() {
+    var char = $("char");
+    applyCharClass(char, char.classList.contains("sitting") ? "" : "idle");
+    applyCharClass($("avatarChar"), "");
+    applyCharClass($("previewChar"), "");
+    var spot = $("carSpot");
+    var hint = $("noCarHint");
+    if (state.carTier >= 1) {
+      spot.classList.remove("empty");
+      spot.innerHTML = carSVG(state.carTier);
+      hint.style.display = "none";
+      $("sitBtn").disabled = false;
+    } else {
+      spot.classList.add("empty");
+      spot.innerHTML = carSVG(1);
+      hint.style.display = "block";
+      $("sitBtn").disabled = true;
+      if (state.sitting) {
+        state.sitting = false;
+        char.classList.remove("sitting");
+        char.classList.add("idle");
+      }
+    }
+    $("sitBtn").textContent = state.sitting ? t("stand") : t("sit");
+    renderLooks();
+  }
+
+  var toastQueue = [];
+  function hideToast() {
+    var el = $("toast");
+    el.classList.remove("show");
+    clearTimeout(toastTimer);
+    toastTimer = 0;
+    toastQueue = [];
+  }
+  function pumpToast() {
+    if (toastTimer) return;
+    if (!toastQueue.length) return;
+    var el = $("toast");
+    el.textContent = toastQueue.shift();
+    el.classList.add("show");
+    toastTimer = setTimeout(function () {
+      el.classList.remove("show");
+      toastTimer = 0;
+      if (toastQueue.length) {
+        toastTimer = setTimeout(function () {
+          toastTimer = 0;
+          pumpToast();
+        }, 180);
+      }
+    }, 2200);
+  }
+  function showToast(msg) {
+    toastQueue.push(msg);
+    pumpToast();
+  }
+
+  /* ---------- Rounds ---------- */
+  function newRound() {
+    var r = generateRound();
+    state.candles = r.candles;
+    state.answer = r.answer;
+    state.nextCandle = r.nextCandle;
+    state.revealed = false;
+    state.busy = false;
+    state.selectedIndex = state.candles.length - 1;
+    $("upBtn").disabled = false;
+    $("downBtn").disabled = false;
+    $("candleCount").textContent = t("candleCount", { n: state.candles.length });
+    setFeedback(t("guessHint"), "");
+    renderStats();
+    drawChart();
+    renderOhlc();
+  }
+
+  function setFeedback(text, kind) {
+    var el = $("feedback");
+    el.className = "feedback" + (kind ? " " + kind : "");
+    el.textContent = text;
+  }
+
+  function guess(dir) {
+    if (state.busy || state.revealed) return;
+    state.busy = true;
+    state.revealed = true;
+    state.rounds += 1;
+    state.selectedIndex = state.candles.length;
+    var ok = dir === state.answer;
+    var word = state.answer === "up" ? t("up") : t("down");
+    var nxt = state.nextCandle;
+    var px = { word: word, open: fmtPx(nxt.open), close: fmtPx(nxt.close) };
+    $("upBtn").disabled = true;
+    $("downBtn").disabled = true;
+    drawChart();
+    renderOhlc();
+
+    if (ok) {
+      state.score += 1;
+      state.coins += 2;
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      setFeedback(t("feedbackOk", px), "ok");
+      try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+      playOk();
+      renderStats();
+      checkGrowth();
+      checkPartUnlocks();
+      renderGrowth();
+      var celebrate = state.streak % 3 === 0;
+      if (celebrate) launchFireworks();
+      later(newRound, celebrate ? 2600 : 2000);
+    } else {
+      state.streak = 0;
+      setFeedback(t("feedbackBad", px), "bad");
+      playBad();
+      renderStats();
+      checkGrowth();
+      checkPartUnlocks();
+      renderGrowth();
+      later(newRound, 2200);
+    }
+  }
+
+  /* ---------- Blind box ---------- */
+  function showLoot(art, title, sub) {
+    var overlay = $("lootOverlay");
+    var stage = $("boxStage");
+    var artEl = $("lootArt");
+    var okBtn = $("lootOk");
+    $("lootTitle").textContent = t("lootOpening");
+    $("lootSub").textContent = "";
+    artEl.classList.remove("show");
+    artEl.innerHTML = "";
+    okBtn.style.visibility = "hidden";
+    stage.innerHTML = '<div class="css-gift shake"><div class="bow"></div><div class="lid"></div><div class="ribbon"></div><div class="body"></div></div>';
+    overlay.classList.add("show");
+    playPop();
+
+    setTimeout(function () {
+      var box = stage.querySelector(".css-gift");
+      if (box) {
+        box.classList.remove("shake");
+        box.classList.add("open");
+      }
+      setTimeout(function () {
+        stage.innerHTML = "";
+        artEl.innerHTML = art;
+        artEl.classList.add("show");
+        $("lootTitle").textContent = title;
+        $("lootSub").textContent = sub;
+        okBtn.style.visibility = "visible";
+      }, 400);
+    }, 800);
+  }
+
+  function closeLoot() {
+    $("lootOverlay").classList.remove("show");
+    state.busy = false;
+    renderStats();
+  }
+
+  function openBlindBox() {
+    if (state.busy || state.coins < BOX_COST) return;
+    state.coins -= BOX_COST;
+    state.busy = true;
+    renderStats();
+
+    var track = Math.random() < 0.5 ? "car" : "bag";
+    var title, sub, art;
+
+    if (track === "car") {
+      if (state.carTier >= 5) {
+        state.coins += BONUS;
+        title = t("carFull");
+        sub = t("carFullSub", { n: BONUS });
+        art = carSVG(5);
+      } else {
+        state.carTier += 1;
+        var car = CARS[state.carTier - 1];
+        title = t("gotCar", { name: car.name });
+        sub = state.carTier === 1 ? t("firstCar") : t("carUp", { name: car.name });
+        art = carSVG(state.carTier);
+        if (state.sitting) {
+          $("carSpot").innerHTML = carSVG(state.carTier);
+        }
+      }
+    } else {
+      if (state.bagTier >= 5) {
+        state.coins += BONUS;
+        title = t("bagFull");
+        sub = t("bagFullSub", { n: BONUS });
+        art = bagSVG(5);
+      } else {
+        state.bagTier += 1;
+        var bag = BAGS[state.bagTier - 1];
+        title = t("gotBag", { name: bag.name });
+        sub = state.bagTier === 1 ? t("firstBag") : t("bagUp", { name: bag.name });
+        art = bagSVG(state.bagTier);
+      }
+    }
+
+    renderCollection();
+    renderRoom();
+    showLoot(art, title, sub);
+  }
+
+  function toggleSit() {
+    if (state.carTier < 1) return;
+    state.sitting = !state.sitting;
+    var char = $("char");
+    var spot = $("carSpot");
+    if (state.sitting) {
+      char.classList.remove("idle");
+      char.classList.add("sitting");
+      spot.classList.remove("drive");
+      void spot.offsetWidth;
+      spot.classList.add("drive");
+      setTimeout(function () { spot.classList.remove("drive"); }, 900);
+      $("sitBtn").textContent = t("stand");
+    } else {
+      char.classList.add("idle");
+      char.classList.remove("sitting");
+      $("sitBtn").textContent = t("sit");
+    }
+  }
+
+  function showTab(which) {
+    var play = which === "play";
+    $("playView").classList.toggle("hidden", !play);
+    $("roomView").classList.toggle("hidden", play);
+    $("tabPlay").classList.toggle("on", play);
+    $("tabRoom").classList.toggle("on", !play);
+    if (play) requestAnimationFrame(drawChart);
+  }
+
+  function selectGender(g) {
+    state.gender = g;
+    $("pickM").classList.toggle("selected", g === "m");
+    $("pickF").classList.toggle("selected", g === "f");
+    $("startBtn").disabled = false;
+    $("startBtn").removeAttribute("disabled");
+    $("startBtn").classList.remove("need-pick");
+    var hint = $("startHint");
+    if (hint) hint.classList.add("hidden");
+    hideToast();
+  }
+
+  function startGame(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (!state.gender) {
+      showToast(t("startToast"));
+      var hint = $("startHint");
+      if (hint) hint.classList.remove("hidden");
+      var row = document.querySelector(".gender-row");
+      if (row) {
+        row.classList.remove("shake");
+        void row.offsetWidth;
+        row.classList.add("shake");
+        if (row.scrollIntoView) {
+          try { row.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { row.scrollIntoView(); }
+        }
+      }
+      return;
+    }
+    hideToast();
+    $("startScreen").classList.add("hidden");
+    $("gameScreen").classList.remove("hidden");
+    try { getAudio(); } catch (e) {}
+    try {
+      renderAvatar();
+      renderStats();
+      renderCollection();
+      renderRoom();
+      renderLooks();
+      requestAnimationFrame(function () {
+        try { newRound(); } catch (e2) {}
+        requestAnimationFrame(function () {
+          try { drawChart(); renderOhlc(); } catch (e3) {}
+        });
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- Events ---------- */
+  $("pickM").addEventListener("click", function () { selectGender("m"); });
+  $("pickF").addEventListener("click", function () { selectGender("f"); });
+  $("startBtn").disabled = false;
+  $("startBtn").removeAttribute("disabled");
+  $("startBtn").addEventListener("click", startGame);
+  $("startBtn").onclick = startGame;
+  if (window.ResizeObserver) {
+    var chartInner = document.querySelector(".chart-inner");
+    if (chartInner) {
+      new ResizeObserver(function () {
+        if ($("gameScreen") && !$("gameScreen").classList.contains("hidden")) {
+          try { drawChart(); renderOhlc(); } catch (e) {}
+        }
+      }).observe(chartInner);
+    }
+  }
+  $("upBtn").addEventListener("click", function () { guess("up"); });
+  $("downBtn").addEventListener("click", function () { guess("down"); });
+  $("boxBtn").addEventListener("click", openBlindBox);
+  $("lootOk").addEventListener("click", closeLoot);
+  $("sitBtn").addEventListener("click", toggleSit);
+  $("tabPlay").addEventListener("click", function () { showTab("play"); });
+  $("tabRoom").addEventListener("click", function () { showTab("room"); });
+  $("fwOverlay").addEventListener("click", dismissFireworks);
+  $("lookCats").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-part]");
+    if (!btn) return;
+    previewPart(btn.getAttribute("data-part"));
+  });
+  $("lookCancel").addEventListener("click", cancelLook);
+  $("lookConfirm").addEventListener("click", confirmLook);
+  document.querySelectorAll(".lang-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setLang(btn.getAttribute("data-lang"));
+    });
+  });
+  $("chart").addEventListener("click", onChartPointer);
+  $("chart").addEventListener("touchstart", function (ev) {
+    if (ev.touches && ev.touches.length) {
+      ev.preventDefault();
+      onChartPointer(ev.touches[0]);
+    }
+  }, { passive: false });
+  window.addEventListener("resize", function () {
+    if (!$("gameScreen").classList.contains("hidden")) {
+      drawChart();
+      renderOhlc();
+    }
+  });
+
+  applyLang();
+
+  window.__klineGame = {
+    getState: function () { return state; },
+    setLang: setLang,
+    startGame: startGame,
+    selectGender: selectGender,
+    previewPart: previewPart,
+    confirmLook: confirmLook,
+    cancelLook: cancelLook,
+    checkGrowth: checkGrowth,
+    checkPartUnlocks: checkPartUnlocks,
+    renderAll: function () {
+      renderAvatar();
+      renderStats();
+      renderCollection();
+      renderRoom();
+      renderLooks();
+    },
+    holdRound: function () { clearTimeout(roundTimer); },
+    newRound: newRound,
+    guess: guess,
+    fmtPx: fmtPx,
+    renderOhlc: renderOhlc,
+    advancePlay: function (rounds, score, streak) {
+      state.rounds += rounds || 0;
+      state.score += score || 0;
+      if (streak != null) {
+        state.streak = streak;
+        state.bestStreak = Math.max(state.bestStreak, streak);
+      }
+      checkGrowth();
+      checkPartUnlocks();
+      renderAvatar();
+      renderStats();
+      renderRoom();
+      renderLooks();
+    }
+  };
+})();
+
+</script>
+</body>
+</html>
