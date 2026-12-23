@@ -1006,6 +1006,17 @@
     .profile-box.shake { animation: genderShake .45s ease; }
     .profile-meta { margin: 5px 0 0; font-size: .68rem; line-height: 1.35; color: #b8c6e8; font-weight: 700; word-break: break-word; }
     .profile-meta:empty { display: none; }
+    .profile-meta[hidden], .profile-prompt[hidden], .profile-rec-btn[hidden], .profile-records[hidden] { display: none !important; }
+    .profile-prompt { margin: 4px 0 2px; font-size: .76rem; line-height: 1.35; font-weight: 800; color: #ffd98a; text-align: center; }
+    .profile-rec-btn {
+      display: block; margin: 6px auto 0; padding: 3px 12px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(190,200,235,.4); background: rgba(20,28,60,.7); color: #dce6ff;
+      font: inherit; font-size: .72rem; font-weight: 800;
+    }
+    .profile-records {
+      margin: 6px 0 2px; padding: 6px 8px; border-radius: 12px; background: rgba(8,12,28,.6);
+      font-size: .68rem; line-height: 1.45; color: #b8c6e8; font-weight: 700; word-break: break-word; text-align: center;
+    }
     .lb-profile {
       background: #f7f1fc; border-radius: 12px; padding: 7px 10px; margin: 0 0 8px;
       font-size: .72rem; line-height: 1.45; font-weight: 700; color: #4a2a68; word-break: break-word;
@@ -1189,6 +1200,42 @@
     #startScreen .profile-box label { display: none; }
     #startScreen .profile-box input {
       border: 0; background: transparent; padding: 6px 4px; text-align: left;
+    }
+    /* Name field + prompt enlarged (2026-12-23) */
+    #startScreen .profile-box { border-radius: 28px; padding: 8px 18px !important; }
+    #startScreen .profile-box input {
+      font-size: 32px; line-height: 1.3; padding: 8px 4px; min-height: 52px;
+    }
+    #startScreen .profile-box input::placeholder { font-size: 32px; }
+    #startScreen .profile-prompt { font-size: 1.05rem; line-height: 1.4; margin: 2px 0 4px; }
+    /* Profile entrance on the top-left moon + separate profile page (2026-12-23) */
+    #startScreen .moon-profile-btn {
+      position: absolute; left: 11%; top: 1.2%; width: 21%; aspect-ratio: 1 / 1;
+      border: 0; padding: 0; margin: 0; border-radius: 50%; background: transparent; z-index: 4; cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #startScreen .moon-profile-btn:focus-visible { outline: 2px solid rgba(255,230,160,.8); outline-offset: 2px; }
+    #avatarWrap { cursor: pointer; }
+    .profile-page {
+      position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center;
+      background:
+        radial-gradient(ellipse at 20% 0%, rgba(120,96,210,.35) 0%, transparent 55%),
+        linear-gradient(180deg, #0b1030 0%, #120e2a 60%, #080a1e 100%);
+      overflow-y: auto;
+    }
+    .profile-page[hidden] { display: none !important; }
+    .profile-page-card { width: 100%; max-width: 430px; box-sizing: border-box; padding: calc(28px + var(--safe-top, 0px)) 22px 28px; color: #ece4ff; }
+    .profile-page h2 { margin: 0 0 14px; text-align: center; font-size: 1.6rem; color: #ffe7a8; letter-spacing: .1em; }
+    .profile-page-name { text-align: center; font-size: 1.5rem; font-weight: 900; color: #fff; margin: 0 0 18px; word-break: break-word; }
+    .profile-page-list { margin: 0; padding: 6px 16px; border-radius: 18px; background: rgba(18,16,42,.78); border: 1px solid rgba(180,150,255,.22); }
+    .profile-page-list .pp-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(180,150,255,.16); font-size: 1rem; font-weight: 700; }
+    .profile-page-list .pp-row:last-child { border-bottom: 0; }
+    .profile-page-list dt { color: #cfc3f2; margin: 0; }
+    .profile-page-list dd { margin: 0; color: #fff; font-weight: 800; text-align: right; word-break: break-word; }
+    .profile-page-list .pp-note { padding: 10px 0 12px; font-size: .82rem; color: #ffe7a8; font-weight: 700; text-align: center; }
+    .profile-page-back {
+      display: block; width: 100%; margin-top: 22px; border: 0; border-radius: 999px; padding: 14px;
+      font: inherit; font-size: 1.05rem; font-weight: 800; background: linear-gradient(#ffe37a, #ffc43d); color: #3a2200; cursor: pointer;
     }
     #startScreen .start-btn { margin-top: 1.4vh; border-radius: 999px; padding: 14px !important; }
     #startScreen .start-lb { margin-top: 1.2vh !important; border-radius: 999px; padding: 12px !important; }
@@ -1626,6 +1673,7 @@
 <body>
   <div class="app">
     <section id="startScreen" class="screen">
+      <button type="button" class="moon-profile-btn" id="moonProfileBtn" aria-haspopup="dialog"></button>
       <div class="lang-switch" role="group" aria-label="Language">
         <button type="button" class="lang-btn on" data-lang="zh-CN">简</button>
         <button type="button" class="lang-btn" data-lang="zh-TW">繁</button>
@@ -1665,9 +1713,9 @@
       <div class="profile-box" id="profileBox">
         <label for="startNameInput" id="profileNameLabel" data-i18n="profileCreateLabel">创建玩家名称</label>
         <input type="text" id="startNameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go">
-        <p class="profile-meta" id="profileMeta"></p>
+        <p class="profile-meta" id="profileMeta" hidden></p>
       </div>
-      <button type="button" class="start-btn need-pick" id="startBtn" data-i18n="start">开始冒险</button>
+      <button type="button" class="start-btn need-pick" id="startBtn" data-i18n="start">开始</button>
       <button type="button" class="lb-open start-lb" id="startLbBtn" data-i18n="lbOpen">排行榜</button>
           <div class="guide-glow" id="guideGlow" aria-hidden="true"></div>
     </section>
@@ -1918,6 +1966,14 @@
         <button type="button" class="feature-cancel" id="appealCancel" data-i18n="appealCancel">取消</button>
         <button type="button" class="feature-primary" id="appealSubmit" data-i18n="appealSubmit">提交申诉</button>
       </div>
+    </div>
+  </div>
+  <div class="profile-page" id="profilePage" role="dialog" aria-modal="true" aria-labelledby="profilePageTitle" hidden>
+    <div class="profile-page-card">
+      <h2 id="profilePageTitle"></h2>
+      <div class="profile-page-name" id="profilePageName"></div>
+      <dl class="profile-page-list" id="profilePageList"></dl>
+      <button type="button" class="profile-page-back" id="profilePageBack"></button>
     </div>
   </div>
   <div class="feature-overlay" id="lbOverlay" role="dialog" aria-modal="true">
@@ -2652,7 +2708,7 @@
       female: "女",
       maleHint: "",
       femaleHint: "",
-      start: "开始冒险",
+      start: "开始",
       startHint: "请先点选「男」或「女」，再按开始",
       openTip: "请用 Safari 或 Chrome 打开本文件再玩，不要停在聊天预览里。先点选「男」或「女」，再按「开始冒险」。",
       startToast: "请先点选「男」或「女」",
@@ -2704,6 +2760,7 @@
       lookArtNote: "背景会在房间和预览中显示。发型、发色、衣服、鞋、帽、眼镜、化妆会记下你这次的选择，但房间角色保持已确认的学院漫画形象，暂不会在角色身上显示。",
       freeTag: "免费",
       freeCount: "免费 5 款",
+      freeCountAll: "全部免费",
       cat_hair: "发型",
       cat_haircolor: "发色",
       cat_clothes: "衣服",
@@ -2895,7 +2952,10 @@
       profileCreateLabel: "创建玩家名称",
       profileEditLabel: "玩家名称（可修改）",
       profilePlaceholder: "请输入你的名称",
+      startNamePlaceholder: "请输入名称",
       profileNeedName: "请先输入玩家名称，再开始",
+      profileRecordsBtn: "玩家资料",
+      profileBack: "返回",
       profileUserId: "User ID",
       profileOpened: "开户日期",
       profileFirstPlay: "首次参与",
@@ -2954,7 +3014,7 @@
       female: "女",
       maleHint: "",
       femaleHint: "",
-      start: "開始冒險",
+      start: "開始",
       startHint: "請先點選「男」或「女」，再按開始",
       openTip: "請用 Safari 或 Chrome 打開本檔再玩，不要停在聊天預覽裡。先點選「男」或「女」，再按「開始冒險」。",
       startToast: "請先點選「男」或「女」",
@@ -3006,6 +3066,7 @@
       lookArtNote: "背景會在房間和預覽中顯示。髮型、髮色、衣服、鞋、帽、眼鏡、化妝會記下你這次的選擇，但房間角色保持已確認的學院漫畫形象，暫不會在角色身上顯示。",
       freeTag: "免費",
       freeCount: "免費 5 款",
+      freeCountAll: "全部免費",
       cat_hair: "髮型",
       cat_haircolor: "髮色",
       cat_clothes: "衣服",
@@ -3197,7 +3258,10 @@
       profileCreateLabel: "建立玩家名稱",
       profileEditLabel: "玩家名稱（可修改）",
       profilePlaceholder: "請輸入你的名稱",
+      startNamePlaceholder: "請輸入名稱",
       profileNeedName: "請先輸入玩家名稱，再開始",
+      profileRecordsBtn: "玩家資料",
+      profileBack: "返回",
       profileUserId: "User ID",
       profileOpened: "開戶日期",
       profileFirstPlay: "首次參與",
@@ -3256,7 +3320,7 @@
       female: "Girl",
       maleHint: "",
       femaleHint: "",
-      start: "Start adventure",
+      start: "Start",
       startHint: "Please pick Boy or Girl first, then start",
       openTip: "Open this file in Safari or Chrome to play; don't stay in a chat preview. Pick Boy or Girl, then tap Start adventure.",
       startToast: "Please pick Boy or Girl first",
@@ -3308,6 +3372,7 @@
       lookArtNote: "Backgrounds show in the room and preview. Hairstyle, hair color, clothes, shoes, hat, glasses and makeup choices are kept for this session, but the room character keeps the approved academy comic look and does not show them yet.",
       freeTag: "Free",
       freeCount: "5 free",
+      freeCountAll: "All free",
       cat_hair: "Hairstyle",
       cat_haircolor: "Hair color",
       cat_clothes: "Clothes",
@@ -3499,7 +3564,10 @@
       profileCreateLabel: "Create your player name",
       profileEditLabel: "Player name (editable)",
       profilePlaceholder: "Enter your name",
+      startNamePlaceholder: "Enter your name",
       profileNeedName: "Please enter a player name before starting",
+      profileRecordsBtn: "Player records",
+      profileBack: "Back",
       profileUserId: "User ID",
       profileOpened: "Opened",
       profileFirstPlay: "First played",
@@ -3640,104 +3708,104 @@
     { id: "h_side", cat: "hair", sex: "m", need: null },
     { id: "h_buzz", cat: "hair", sex: "m", need: null },
     { id: "h_bowl", cat: "hair", sex: "m", need: null },
-    { id: "h_wolf", cat: "hair", sex: "m", need: { score: 6 } },
-    { id: "h_curly", cat: "hair", sex: "m", need: { streak: 3 } },
-    { id: "h_undercut", cat: "hair", sex: "m", need: { rounds: 8 } },
+    { id: "h_wolf", cat: "hair", sex: "m", need: null },
+    { id: "h_curly", cat: "hair", sex: "m", need: null },
+    { id: "h_undercut", cat: "hair", sex: "m", need: null },
     { id: "h_wavy", cat: "hair", sex: "f", need: null },
     { id: "h_bob", cat: "hair", sex: "f", need: null },
     { id: "h_pony", cat: "hair", sex: "f", need: null },
     { id: "h_twin", cat: "hair", sex: "f", need: null },
     { id: "h_braid2", cat: "hair", sex: "f", need: null },
-    { id: "h_bun", cat: "hair", sex: "f", need: { score: 6 } },
-    { id: "h_hime", cat: "hair", sex: "f", need: { streak: 3 } },
-    { id: "h_fishtail", cat: "hair", sex: "f", need: { rounds: 8 } },
+    { id: "h_bun", cat: "hair", sex: "f", need: null },
+    { id: "h_hime", cat: "hair", sex: "f", need: null },
+    { id: "h_fishtail", cat: "hair", sex: "f", need: null },
 
     { id: "hc_black", cat: "haircolor", sex: "b", need: null, sw: "#1b1b22" },
     { id: "hc_darkbrown", cat: "haircolor", sex: "b", need: null, sw: "#3b2416" },
     { id: "hc_brown", cat: "haircolor", sex: "b", need: null, sw: "#6b4226" },
     { id: "hc_chestnut", cat: "haircolor", sex: "b", need: null, sw: "#8a4b2a" },
     { id: "hc_golden", cat: "haircolor", sex: "b", need: null, sw: "#b8863b" },
-    { id: "hc_silver", cat: "haircolor", sex: "b", need: { score: 5 }, sw: "#d9dde6" },
-    { id: "hc_pink", cat: "haircolor", sex: "b", need: { streak: 4 }, sw: "#f4a6c1" },
-    { id: "hc_blue", cat: "haircolor", sex: "b", need: { rounds: 6 }, sw: "#7fa7d9" },
-    { id: "hc_lavender", cat: "haircolor", sex: "b", need: { growth: "adult" }, sw: "#b9a3e3" },
+    { id: "hc_silver", cat: "haircolor", sex: "b", need: null, sw: "#d9dde6" },
+    { id: "hc_pink", cat: "haircolor", sex: "b", need: null, sw: "#f4a6c1" },
+    { id: "hc_blue", cat: "haircolor", sex: "b", need: null, sw: "#7fa7d9" },
+    { id: "hc_lavender", cat: "haircolor", sex: "b", need: null, sw: "#b9a3e3" },
 
     { id: "cl_uniform", cat: "clothes", sex: "b", need: null, sw: "#1d1f2b" },
     { id: "cl_shirt", cat: "clothes", sex: "m", need: null, sw: "#eef1f7" },
     { id: "cl_polo", cat: "clothes", sex: "m", need: null, sw: "#2f5fa8" },
     { id: "cl_hoodie", cat: "clothes", sex: "m", need: null, sw: "#7a7f8c" },
     { id: "cl_vest", cat: "clothes", sex: "m", need: null, sw: "#8a6a3c" },
-    { id: "cl_bomber", cat: "clothes", sex: "m", need: { score: 7 }, sw: "#3d4a2e" },
-    { id: "cl_blazer", cat: "clothes", sex: "m", need: { streak: 5 }, sw: "#1f2a52" },
-    { id: "cl_track", cat: "clothes", sex: "m", need: { rounds: 10 }, sw: "#b8323a" },
+    { id: "cl_bomber", cat: "clothes", sex: "m", need: null, sw: "#3d4a2e" },
+    { id: "cl_blazer", cat: "clothes", sex: "m", need: null, sw: "#1f2a52" },
+    { id: "cl_track", cat: "clothes", sex: "m", need: null, sw: "#b8323a" },
     { id: "cl_blouse", cat: "clothes", sex: "f", need: null, sw: "#eef1f7" },
     { id: "cl_cardigan", cat: "clothes", sex: "f", need: null, sw: "#d9b38c" },
     { id: "cl_pinafore", cat: "clothes", sex: "f", need: null, sw: "#3a4f8a" },
     { id: "cl_sailor", cat: "clothes", sex: "f", need: null, sw: "#f2f4fa" },
-    { id: "cl_princess", cat: "clothes", sex: "f", need: { score: 7 }, sw: "#f2a7c8" },
-    { id: "cl_blazer", cat: "clothes", sex: "f", need: { streak: 5 }, sw: "#1f2a52" },
-    { id: "cl_trench", cat: "clothes", sex: "f", need: { rounds: 10 }, sw: "#b9976a" },
+    { id: "cl_princess", cat: "clothes", sex: "f", need: null, sw: "#f2a7c8" },
+    { id: "cl_blazer", cat: "clothes", sex: "f", need: null, sw: "#1f2a52" },
+    { id: "cl_trench", cat: "clothes", sex: "f", need: null, sw: "#b9976a" },
 
     { id: "sh_loafer", cat: "shoes", sex: "m", need: null, sw: "#141414" },
     { id: "sh_sneaker", cat: "shoes", sex: "b", need: null, sw: "#f4f4f4" },
     { id: "sh_canvas", cat: "shoes", sex: "b", need: null, sw: "#e8e0cc" },
     { id: "sh_boot", cat: "shoes", sex: "b", need: null, sw: "#5a3a22" },
     { id: "sh_sport", cat: "shoes", sex: "m", need: null, sw: "#2f7fd1" },
-    { id: "sh_high", cat: "shoes", sex: "m", need: { score: 4 }, sw: "#e0b23a" },
-    { id: "sh_light", cat: "shoes", sex: "m", need: { streak: 3 }, sw: "#39e0c0" },
-    { id: "sh_platform", cat: "shoes", sex: "m", need: { rounds: 7 }, sw: "#2b2b2b" },
+    { id: "sh_high", cat: "shoes", sex: "m", need: null, sw: "#e0b23a" },
+    { id: "sh_light", cat: "shoes", sex: "m", need: null, sw: "#39e0c0" },
+    { id: "sh_platform", cat: "shoes", sex: "m", need: null, sw: "#2b2b2b" },
     { id: "sh_maryjane", cat: "shoes", sex: "f", need: null, sw: "#141414" },
     { id: "sh_ballet", cat: "shoes", sex: "f", need: null, sw: "#e7b7c3" },
-    { id: "sh_platform", cat: "shoes", sex: "f", need: { score: 4 }, sw: "#2b2b2b" },
-    { id: "sh_glitter", cat: "shoes", sex: "f", need: { streak: 3 }, sw: "#d7b8ff" },
-    { id: "sh_bow", cat: "shoes", sex: "f", need: { rounds: 7 }, sw: "#e2557a" },
+    { id: "sh_platform", cat: "shoes", sex: "f", need: null, sw: "#2b2b2b" },
+    { id: "sh_glitter", cat: "shoes", sex: "f", need: null, sw: "#d7b8ff" },
+    { id: "sh_bow", cat: "shoes", sex: "f", need: null, sw: "#e2557a" },
 
     { id: "bg_day", cat: "bg", sex: "b", need: null },
     { id: "bg_academy", cat: "bg", sex: "b", need: null },
     { id: "bg_indoor", cat: "bg", sex: "b", need: null },
     { id: "bg_suburb", cat: "bg", sex: "b", need: null },
     { id: "bg_park", cat: "bg", sex: "b", need: null },
-    { id: "bg_aurora", cat: "bg", sex: "b", need: { score: 6 } },
-    { id: "bg_neon", cat: "bg", sex: "b", need: { streak: 6 } },
-    { id: "bg_gold", cat: "bg", sex: "b", need: { growth: "adult" } },
+    { id: "bg_aurora", cat: "bg", sex: "b", need: null },
+    { id: "bg_neon", cat: "bg", sex: "b", need: null },
+    { id: "bg_gold", cat: "bg", sex: "b", need: null },
 
     { id: "hat_none", cat: "hat", sex: "b", need: null },
     { id: "hat_cap", cat: "hat", sex: "m", need: null },
     { id: "hat_beanie", cat: "hat", sex: "b", need: null },
     { id: "hat_newsboy", cat: "hat", sex: "m", need: null },
     { id: "hat_bucket", cat: "hat", sex: "m", need: null },
-    { id: "hat_tophat", cat: "hat", sex: "m", need: { score: 5 } },
-    { id: "hat_wizard", cat: "hat", sex: "m", need: { streak: 4 } },
+    { id: "hat_tophat", cat: "hat", sex: "m", need: null },
+    { id: "hat_wizard", cat: "hat", sex: "m", need: null },
     { id: "hat_beret", cat: "hat", sex: "f", need: null },
     { id: "hat_bow", cat: "hat", sex: "f", need: null },
     { id: "hat_sun", cat: "hat", sex: "f", need: null },
-    { id: "hat_flower", cat: "hat", sex: "f", need: { score: 5 } },
-    { id: "hat_mini", cat: "hat", sex: "f", need: { streak: 4 } },
-    { id: "hat_tiara", cat: "hat", sex: "f", need: { growth: "teen" } },
+    { id: "hat_flower", cat: "hat", sex: "f", need: null },
+    { id: "hat_mini", cat: "hat", sex: "f", need: null },
+    { id: "hat_tiara", cat: "hat", sex: "f", need: null },
 
     { id: "gl_none", cat: "glasses", sex: "b", need: null },
     { id: "gl_round", cat: "glasses", sex: "b", need: null },
     { id: "gl_square", cat: "glasses", sex: "b", need: null },
     { id: "gl_thin", cat: "glasses", sex: "b", need: null },
     { id: "gl_half", cat: "glasses", sex: "b", need: null },
-    { id: "gl_sun", cat: "glasses", sex: "b", need: { score: 3 } },
-    { id: "gl_heart", cat: "glasses", sex: "b", need: { streak: 3 } },
-    { id: "gl_star", cat: "glasses", sex: "b", need: { rounds: 5 } },
+    { id: "gl_sun", cat: "glasses", sex: "b", need: null },
+    { id: "gl_heart", cat: "glasses", sex: "b", need: null },
+    { id: "gl_star", cat: "glasses", sex: "b", need: null },
 
     { id: "mk_none", cat: "makeup", sex: "b", need: null },
     { id: "mk_clean", cat: "makeup", sex: "m", need: null },
     { id: "mk_glow", cat: "makeup", sex: "m", need: null },
     { id: "mk_brow", cat: "makeup", sex: "m", need: null },
     { id: "mk_sun", cat: "makeup", sex: "m", need: null },
-    { id: "mk_stage_m", cat: "makeup", sex: "m", need: { score: 4 } },
-    { id: "mk_liner", cat: "makeup", sex: "m", need: { streak: 4 } },
+    { id: "mk_stage_m", cat: "makeup", sex: "m", need: null },
+    { id: "mk_liner", cat: "makeup", sex: "m", need: null },
     { id: "mk_blush", cat: "makeup", sex: "f", need: null },
     { id: "mk_lip", cat: "makeup", sex: "f", need: null },
     { id: "mk_shadow", cat: "makeup", sex: "f", need: null },
     { id: "mk_freckle", cat: "makeup", sex: "f", need: null },
-    { id: "mk_glitter", cat: "makeup", sex: "f", need: { score: 4 } },
-    { id: "mk_cat", cat: "makeup", sex: "f", need: { streak: 4 } },
-    { id: "mk_stage_m", cat: "makeup", sex: "f", need: { rounds: 8 } }
+    { id: "mk_glitter", cat: "makeup", sex: "f", need: null },
+    { id: "mk_cat", cat: "makeup", sex: "f", need: null },
+    { id: "mk_stage_m", cat: "makeup", sex: "f", need: null }
   ];
 
   var CATS = ["hair", "haircolor", "clothes", "shoes", "bg", "hat", "glasses", "makeup"];
@@ -3976,7 +4044,7 @@
       freeN = 0;
       for (i = 0; i < PARTS.length; i++) if (PARTS[i].cat === CATS[c] && partForSex(PARTS[i]) && !PARTS[i].need) freeN++;
       html += '<div class="look-cat" data-cat="' + CATS[c] + '"><div class="look-cat-name">' + t("cat_" + CATS[c])
-        + '<span class="look-free-count">' + t("freeCount") + '</span></div><div class="look-row look-row5">';
+        + '<span class="look-free-count">' + t("freeCountAll") + '</span></div><div class="look-row look-row5">';
       for (i = 0; i < PARTS.length; i++) {
         p = PARTS[i];
         if (p.cat !== CATS[c] || !partForSex(p)) continue;
@@ -4531,23 +4599,43 @@
       '<div>' + escHtml(t("profileOpened")) + " " + escHtml(p.openedDate || "—") + " · " + play + '</div>' +
       '<div class="lb-unbound">' + escHtml(t("profileUnbound")) + " · " + escHtml(t("profileLocalOnly")) + '</div>';
   }
+  /* Profile page (2026-12-23): records are not shown on the front page.
+     Entrance: the top-left moon on the start screen, or the top-left avatar in the game. */
+  function profilePageHTML() {
+    var p = loadProfile();
+    var row = function (k, v) { return '<div class="pp-row"><dt>' + escHtml(k) + '</dt><dd>' + escHtml(v) + '</dd></div>'; };
+    if (!p || !p.name) {
+      return row(t("profileUserId"), "—") +
+        '<div class="pp-note">' + escHtml(t("profileUnbound")) + " · " + escHtml(t("profileLocalOnly")) + '</div>';
+    }
+    return row(t("profileUserId"), p.userId) +
+      row(t("profileOpened"), p.openedDate || "—") +
+      row(t("profileFirstPlay"), p.firstPlayDate || t("profileNotPlayed")) +
+      row(t("profileLastPlay"), p.lastPlayDate || t("profileNotPlayed")) +
+      '<div class="pp-note">' + escHtml(t("profileUnbound")) + " · " + escHtml(t("profileLocalOnly")) + '</div>';
+  }
+  function renderProfilePage() {
+    var pg = $("profilePage");
+    if (!pg) return;
+    var p = loadProfile();
+    $("profilePageTitle").textContent = t("profileRecordsBtn");
+    $("profilePageName").textContent = (p && p.name) ? p.name : t("lbNoName");
+    $("profilePageList").innerHTML = profilePageHTML();
+    $("profilePageBack").textContent = t("profileBack");
+  }
+  function openProfilePage() { renderProfilePage(); var pg = $("profilePage"); if (pg) pg.hidden = false; }
+  function closeProfilePage() { var pg = $("profilePage"); if (pg) pg.hidden = true; }
+  function renderProfileRecords() { var pg = $("profilePage"); if (pg && !pg.hidden) renderProfilePage(); }
   function renderProfileUI() {
     var inp = $("startNameInput");
     if (!inp) return;
     var saved = profileName();
     var lab = $("profileNameLabel");
     if (lab) lab.textContent = t(saved ? "profileEditLabel" : "profileCreateLabel");
-    inp.placeholder = t("profilePlaceholder");
+    inp.placeholder = t("startNamePlaceholder");
     if (!inp.dataset.touched && document.activeElement !== inp) inp.value = saved;
     var meta = $("profileMeta");
-    var p = loadProfile();
-    if (meta) {
-      if (p) {
-        var nw = function (s) { return '<span style="white-space:nowrap">' + escHtml(s) + '</span>'; };
-        meta.innerHTML = nw(t("profileUserId") + " " + p.userId) + " · " + nw(t("profileOpened") + " " + (p.openedDate || "—")) +
-          (p.lastPlayDate ? " · " + nw(t("profileLastPlay") + " " + p.lastPlayDate) : "") + " · " + nw(t("profileUnbound"));
-      } else meta.textContent = "";
-    }
+    if (meta) { meta.innerHTML = ""; meta.hidden = true; }
   }
   function startNameValue() {
     var inp = $("startNameInput");
@@ -6006,6 +6094,15 @@
       if (cleanName(ni.value)) { var b = $("profileBox"); if (b) b.classList.remove("need-name"); }
     });
     ni.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); ni.blur(); startGame(); } });
+  })();
+  (function () {
+    var mb = $("moonProfileBtn");
+    if (mb) { mb.setAttribute("aria-label", t("profileRecordsBtn")); mb.addEventListener("click", openProfilePage); }
+    var av = $("avatarWrap");
+    if (av) { av.setAttribute("role", "button"); av.setAttribute("tabindex", "0"); av.addEventListener("click", openProfilePage);
+      av.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openProfilePage(); } }); }
+    var pb = $("profilePageBack");
+    if (pb) pb.addEventListener("click", closeProfilePage);
   })();
   renderProfileUI();
   renderAppeals();
